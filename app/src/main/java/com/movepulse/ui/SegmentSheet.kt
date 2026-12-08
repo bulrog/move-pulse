@@ -59,6 +59,7 @@ fun SegmentSheet(vm: DayViewModel, segmentId: Long, onDismiss: () -> Unit) {
                 style = MaterialTheme.typography.titleMedium,
             )
             Text("${km(seg.distanceKm)}  ·  $minutes min  ·  ${String.format(Locale.US, "%.1f", speed)} km/h")
+            Text("CO₂ ${co2(vm.segmentCo2(seg))}", style = MaterialTheme.typography.bodyMedium)
             if (vm.gpsDistanceKm(seg.startMillis, seg.endMillis) == null) {
                 var text by remember(seg.id) { mutableStateOf(String.format(Locale.US, "%.1f", seg.distanceKm)) }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

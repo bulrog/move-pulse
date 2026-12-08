@@ -56,7 +56,7 @@ fun TimelineView(vm: DayViewModel, onSelect: (Long) -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Total ${km(segments.sumOf { it.distanceKm })}", style = MaterialTheme.typography.titleSmall)
+            Text("Total ${km(vm.summary.totalKm)} · CO₂ ${co2(vm.summary.totalCo2Grams)}" + if (vm.isValidated) " ✓" else "", style = MaterialTheme.typography.titleSmall)
             vm.presets.forEach {
                 Box(Modifier.size(10.dp).clip(CircleShape).background(presetColor(it.id)))
                 Text(it.name, style = MaterialTheme.typography.bodySmall)

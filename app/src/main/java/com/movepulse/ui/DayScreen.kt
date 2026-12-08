@@ -42,6 +42,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.movepulse.data.TripSegment
 import com.movepulse.domain.Calculations
+import com.movepulse.domain.DayIssue
 import com.movepulse.domain.SegmentOps
 import java.time.Instant
 import java.time.LocalDate
@@ -59,6 +60,37 @@ private fun toMillis(date: LocalDate, time: LocalTime): Long =
 
 private fun toLocalTime(millis: Long): LocalTime =
     Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalTime().withSecond(0).withNano(0)
+
+internal fun co2(grams: Double) =
+    if (grams >= 1000) String.format(Locale.US, "%.2f kg", grams / 1000) else String.format(Locale.US, "%.0f g", grams)
+
+internal fun issueText(i: DayIssue) = when (i) {
+    is DayIssue.Gap -> "No data ${fmt(i.startMillis)} – ${fmt(i.endMillis)}"
+    is DayIssue.Overlap -> "Segments ${i.firstIndex + 1} and ${i.firstIndex + 2} overlap"
+    is DayIssue.ZeroDistance -> "A segment has no distance"
+    DayIssue.Empty -> "No segment for this day"
+}
+
+@Composable
+private fun SummaryCard(vm: DayViewModel) {
+    val s = vm.summary
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Total ${km(s.totalKm)}  ·  CO₂ ${co2(s.totalCo2Grams)}", style = MaterialTheme.typography.titleMedium)
+            s.byPreset.forEach {
+                Text("${it.preset.name}: ${km(it.km)} · ${it.minutes} min · ${co2(it.co2Grams)}", style = MaterialTheme.typography.bodySmall)
+            }
+            s.issues.forEach {
+                Text("⚠ ${issueText(it)}", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
+            if (vm.isValidated) {
+                Text("✓ Day validated", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)
+            } else {
+                Button(onClick = { vm.validateDay() }, enabled = s.isValid) { Text("Validate day") }
+            }
+        }
+    }
+}
 
 internal fun km(v: Double) = String.format(Locale.US, "%.1f km", v)
 
@@ -109,7 +141,7 @@ private fun ListView(vm: DayViewModel, onAddGap: (Long, Long) -> Unit) {
         modifier = Modifier.padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item { Text("Total: ${km(segments.sumOf { it.distanceKm })}", style = MaterialTheme.typography.titleMedium) }
+        item { SummaryCard(vm) }
         itemsIndexed(segments, key = { _, s -> s.id }) { i, seg ->
             Column {
                 if (vm.isFreeEdge(i, false)) EdgeSlider(vm, i, false)
@@ -145,6 +177,9 @@ private fun SegmentCard(vm: DayViewModel, seg: TripSegment) {
             Text("${fmt(seg.startMillis)} – ${fmt(seg.endMillis)}  ·  ${vm.preset(seg.presetId).name}" +
                 if (seg.manual) "  (manual)" else "", style = MaterialTheme.typography.titleSmall)
             Text("${km(seg.distanceKm)}  ·  $minutes min  ·  ${String.format(Locale.US, "%.1f", speed)} km/h")
+            Text("CO₂ ${co2(vm.segmentCo2(seg))}" +
+                if (vm.preset(seg.presetId).usesPassengers && vm.preset(seg.presetId).perVehicle) "  ·  ${seg.passengers} pers." else "",
+                style = MaterialTheme.typography.bodySmall)
         }
     }
 }

@@ -82,8 +82,9 @@ Status legend: ✅ done · 🚧 in progress · ⬜ not started
    - Build the day view in Compose with segments, average speed, boundary-adjustment *sliders* and a manual segment form (start/end time, preset, distance).
    - ✅ List view with boundary sliders, split / merge / delete and a manual-add form with a time picker.
    - ✅ Landscape **timeline view**: colour per preset, pinch-zoom and pan, draggable boundary handles (also on edges next to no-data zones), tap on an empty spot to create an entry at the zoom step.
-3. 🚧 **Step 3 — Preset selector, passengers and day validation**
+3. ✅ **Step 3 — Preset selector, passengers and day validation**
    - Finalise per-segment preset selection, the conditional *number of passengers* field, day validation and the display of km and CO₂ totals.
+   - ✅ Preset selector, passengers, manual distance, CO₂ per segment, day summary (km, CO₂, per-preset breakdown), validation (gaps, overlaps, missing distances) with a *Validate day* button.
    - ✅ Per-segment preset selector and passengers stepper (edit sheet), manual distance when there is no GPS data.
    - ⬜ Day validation, CO₂ computation and totals (per segment, per preset, per day).
 4. ⬜ **Step 4 — Real collection on Android and daily notification**

@@ -9,6 +9,8 @@ import com.movepulse.data.DefaultPresets
 import com.movepulse.data.MockData
 import com.movepulse.data.TripSegment
 import com.movepulse.domain.Calculations
+import com.movepulse.domain.DaySummary
+import com.movepulse.domain.DayValidation
 import com.movepulse.domain.SegmentOps
 import java.time.LocalDate
 import kotlin.math.ceil
@@ -28,6 +30,21 @@ class DayViewModel : ViewModel() {
 
     var mode by mutableStateOf(ViewMode.LIST)
     var selectedId by mutableStateOf<Long?>(null)
+
+    /** Snapshot of the segments at the time the user validated the day (null = never). */
+    private var validatedSnapshot by mutableStateOf<List<TripSegment>?>(null)
+    val isValidated get() = validatedSnapshot == segments
+
+    val summary: DaySummary get() = DayValidation.summarize(segments, presets)
+
+    fun segmentCo2(seg: TripSegment) = DayValidation.segmentCo2(seg, preset(seg.presetId))
+
+    /** Validates the day if it has no issue; returns whether it succeeded. */
+    fun validateDay(): Boolean {
+        val ok = summary.isValid
+        if (ok) validatedSnapshot = segments
+        return ok
+    }
 
     // Timeline viewport, in minutes of the day.
     var viewStartMin by mutableFloatStateOf(0f)
