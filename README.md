@@ -86,7 +86,6 @@ Status legend: ✅ done · 🚧 in progress · ⬜ not started
    - Finalise per-segment preset selection, the conditional *number of passengers* field, day validation and the display of km and CO₂ totals.
    - ✅ Preset selector, passengers, manual distance, CO₂ per segment, day summary (km, CO₂, per-preset breakdown), validation (gaps, overlaps, missing distances) with a *Validate day* button.
    - ✅ Per-segment preset selector and passengers stepper (edit sheet), manual distance when there is no GPS data.
-   - ⬜ Day validation, CO₂ computation and totals (per segment, per preset, per day).
 4. ⬜ **Step 4 — Real collection on Android and daily notification**
    - Hook up location/activity collection, handle Android permissions, and add the automatic end-of-day notification (configurable time + deep link to the day).
 5. ⬜ **Step 5 — Summary, preset editing and export**
