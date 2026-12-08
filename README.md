@@ -77,7 +77,7 @@ Status legend: ✅ done · 🚧 in progress · ⬜ not started
 
 1. ✅ **Step 1 — Scoping and data model**
    - Create the Room entities (`DayRecord`, `LocationPoint`, `TripSegment`, `TransportPreset`, `AppSettings`), the distance / speed / CO₂ calculation logic and the default presets.
-   - ✅ Entities, default presets, calculations and unit tests. 🚧 The Room database is declared but not wired into the UI yet (the app currently runs on in-memory mock data).
+   - ✅ Entities, default presets, calculations and unit tests. ✅ Room is wired in: segments, GPS points and the day validation are persisted (write-through from the `DayViewModel`). The mock data only seeds a day on its first launch.
 2. ✅ **Step 2 — Day screen with mock data, sliders and manual entry**
    - Build the day view in Compose with segments, average speed, boundary-adjustment *sliders* and a manual segment form (start/end time, preset, distance).
    - ✅ List view with boundary sliders, split / merge / delete and a manual-add form with a time picker.

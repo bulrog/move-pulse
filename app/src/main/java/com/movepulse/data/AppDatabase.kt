@@ -1,11 +1,15 @@
 package com.movepulse.data
 
+import android.content.Context
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.Transaction
+import androidx.room.Upsert
 
 @Dao
 interface PresetDao {
@@ -17,12 +21,41 @@ interface PresetDao {
 }
 
 @Dao
-interface SegmentDao {
+interface PointDao {
+    @Query("SELECT * FROM location_point WHERE timestampMillis >= :from AND timestampMillis < :to ORDER BY timestampMillis")
+    suspend fun between(from: Long, to: Long): List<LocationPoint>
+
+    @Insert
+    suspend fun insertAll(points: List<LocationPoint>)
+}
+
+@Dao
+interface DayDao {
+    @Query("SELECT * FROM day_record WHERE date = :date")
+    suspend fun get(date: String): DayRecord?
+
+    // @Upsert updates in place: REPLACE would delete the row and cascade-delete its segments.
+    @Upsert
+    suspend fun upsert(day: DayRecord)
+}
+
+@Dao
+abstract class SegmentDao {
     @Query("SELECT * FROM trip_segment WHERE dayDate = :date ORDER BY startMillis")
-    suspend fun forDay(date: String): List<TripSegment>
+    abstract suspend fun forDay(date: String): List<TripSegment>
+
+    @Query("DELETE FROM trip_segment WHERE dayDate = :date")
+    abstract suspend fun deleteDay(date: String)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun upsert(segment: TripSegment): Long
+    abstract suspend fun insertAll(segments: List<TripSegment>)
+
+    /** Replaces all the segments of a day atomically. */
+    @Transaction
+    open suspend fun replaceDay(date: String, segments: List<TripSegment>) {
+        deleteDay(date)
+        insertAll(segments)
+    }
 }
 
 @Database(
@@ -33,4 +66,15 @@ interface SegmentDao {
 abstract class AppDatabase : RoomDatabase() {
     abstract fun presetDao(): PresetDao
     abstract fun segmentDao(): SegmentDao
+    abstract fun pointDao(): PointDao
+    abstract fun dayDao(): DayDao
+
+    companion object {
+        @Volatile private var instance: AppDatabase? = null
+
+        fun get(context: Context): AppDatabase = instance ?: synchronized(this) {
+            instance ?: Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "movepulse.db")
+                .build().also { instance = it }
+        }
+    }
 }

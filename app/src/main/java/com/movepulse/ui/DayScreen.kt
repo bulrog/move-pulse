@@ -97,6 +97,7 @@ internal fun km(v: Double) = String.format(Locale.US, "%.1f km", v)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DayScreen(vm: DayViewModel) {
+    if (!vm.loaded) return
     var showAdd by remember { mutableStateOf(false) }
     var addPrefill by remember { mutableStateOf<Pair<Long, Long>?>(null) }
 

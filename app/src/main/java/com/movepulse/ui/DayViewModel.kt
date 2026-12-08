@@ -4,7 +4,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.compose.runtime.snapshotFlow
+import com.movepulse.data.AppDatabase
+import com.movepulse.data.DayRecord
+import com.movepulse.data.LocationPoint
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 import com.movepulse.data.DefaultPresets
 import com.movepulse.data.MockData
 import com.movepulse.data.TripSegment
@@ -18,14 +26,20 @@ import kotlin.math.floor
 
 enum class ViewMode { LIST, TIMELINE }
 
-class DayViewModel : ViewModel() {
+class DayViewModel(application: Application) : AndroidViewModel(application) {
     val date: LocalDate = LocalDate.now()
     val presets = DefaultPresets.all
-    private val points = MockData.build(date).first
+    private val db = AppDatabase.get(application)
+    private val dateKey = date.toString()
+    private var points: List<LocationPoint> = emptyList()
     private var nextId = 1000L
     private val dayStartMillis = MockData.epochMillis(date, "00:00")
 
-    var segments by mutableStateOf(MockData.build(date).second)
+    var segments by mutableStateOf<List<TripSegment>>(emptyList())
+        private set
+
+    /** False until the day has been loaded from the database. */
+    var loaded by mutableStateOf(false)
         private set
 
     var mode by mutableStateOf(ViewMode.LIST)
@@ -53,12 +67,41 @@ class DayViewModel : ViewModel() {
         private set
 
     init {
-        if (segments.isNotEmpty()) {
-            val first = floor(minuteOfDay(segments.first().startMillis) / 60f - 1f).coerceAtLeast(0f) * 60f
-            val last = ceil(minuteOfDay(segments.last().endMillis) / 60f + 1f).coerceAtMost(24f) * 60f
-            viewStartMin = first
-            visibleMin = (last - first).coerceAtLeast(MIN_VISIBLE)
+        viewModelScope.launch {
+            db.presetDao().insertAll(presets)
+            val dayEnd = dayStartMillis + 24 * 60 * SegmentOps.MINUTE
+            var record = db.dayDao().get(dateKey)
+            if (record == null) {
+                // First launch of the day: seed it with mock data (replaced by real collection in step 4).
+                val (mockPoints, mockSegments) = MockData.build(date)
+                record = DayRecord(dateKey)
+                db.dayDao().upsert(record)
+                db.pointDao().insertAll(mockPoints.map { it.copy(id = 0) })
+                db.segmentDao().replaceDay(dateKey, mockSegments)
+            }
+            points = db.pointDao().between(dayStartMillis, dayEnd)
+            segments = db.segmentDao().forDay(dateKey)
+            nextId = maxOf(nextId, (segments.maxOfOrNull { it.id } ?: 0L) + 1)
+            if (record.validated) validatedSnapshot = segments
+            fitViewport()
+            loaded = true
+
+            // Write-through: persist every change of the segments or of the validation.
+            snapshotFlow { segments to validatedSnapshot }.drop(1).collect { (segs, validated) ->
+                db.segmentDao().replaceDay(dateKey, segs)
+                db.dayDao().upsert(
+                    DayRecord(dateKey, validated == segs, if (validated == segs) System.currentTimeMillis() else null),
+                )
+            }
         }
+    }
+
+    private fun fitViewport() {
+        if (segments.isEmpty()) return
+        val first = floor(minuteOfDay(segments.first().startMillis) / 60f - 1f).coerceAtLeast(0f) * 60f
+        val last = ceil(minuteOfDay(segments.last().endMillis) / 60f + 1f).coerceAtMost(24f) * 60f
+        viewStartMin = first
+        visibleMin = (last - first).coerceAtLeast(MIN_VISIBLE)
     }
 
     fun minuteOfDay(millis: Long): Float = (millis - dayStartMillis) / SegmentOps.MINUTE.toFloat()
