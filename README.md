@@ -91,6 +91,7 @@ Status legend: ✅ done · 🚧 in progress · ⬜ not started
    - ✅ Foreground location service (Fused Location, one point every ~30 s / 10 m) writing to Room, with runtime permission handling.
    - ✅ Automatic trip detection from GPS (`AutoSegmenter`: walking vs vehicle from smoothed speed) that only fills free time, so manual edits are kept (⚙ → *Detect trips from GPS*).
    - ✅ Daily reminder notification (default 20:30, configurable in ⚙, rescheduled after reboot); tapping it opens the app. It uses an inexact alarm, so it can arrive up to about an hour late.
-   - ⚠️ Not verified on a real trip yet: speed thresholds and battery use. The reminder notification itself was not seen firing.
+   - ✅ The reminder notification was seen firing on a real phone.
+   - ⚠️ Not verified on a real trip yet: speed thresholds and battery use.
 5. ⬜ **Step 5 — Summary, preset editing and export**
    - Add history and summaries (km and CO₂), editing of presets / CO₂ factors, and data export (JSON / CSV).
