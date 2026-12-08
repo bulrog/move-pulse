@@ -99,6 +99,11 @@ Status legend: ✅ done · 🚧 in progress · ⬜ not started
    - ⬜ Ask for the *Allow all the time* location permission (needed by Android to start the service from the boot receiver) and explain why.
    - ⬜ Show the recording status in ⚙: last point recorded (HH:MM) and number of points today, plus a warning when tracking is expected but stopped.
    - ⬜ Handle being stopped by the system or by a force stop (detect it on next launch and tell the user there is a gap).
+   - ⬜ **Tracking-off alerts** (event-driven; a "first unlock of the day" trigger is not possible because Android does not deliver `USER_PRESENT` to an app that is not running):
+     - At **boot**: if tracking was enabled and is not running, try to restart it; if Android refuses or the permission is missing, post a notification "GPS tracking is off, tap to resume" (the tap reopens the app and restarts it).
+     - **Morning watchdog** (alarm, default 07:00, configurable in ⚙): if tracking should be running but is stopped, or the phone's location setting is off, post **one notification per day** (silent when everything is fine).
+     - **While recording**: notify immediately if the phone's location is switched off.
+     - The 20:30 reminder can mention how long tracking was off today.
    - ⬜ Tune the detection thresholds and battery use after real-trip feedback.
 6. ⬜ **Step 6 — Summary, preset editing and export**
    - Add history and summaries (km and CO₂), editing of presets / CO₂ factors, and data export (JSON / CSV).
