@@ -93,7 +93,9 @@ Status legend: ✅ done · 🚧 in progress · ⬜ not started
    - ✅ Daily reminder notification (default 20:30, configurable in ⚙, rescheduled after reboot); tapping it opens the app. It uses an inexact alarm, so it can arrive up to about an hour late.
    - ✅ The reminder notification was seen firing on a real phone.
    - ⚠️ Not verified on a real trip yet: speed thresholds and battery use.
-5. ⬜ **Step 5 — Reliable background recording**
+5. ⬜ **Step 5 — Summary, preset editing and export**
+   - Add history and summaries (km and CO₂), editing of presets / CO₂ factors, and data export (JSON / CSV).
+6. ⬜ **Step 6 — Reliable background recording**
    - Today the tracking service survives a swipe from the recent-apps list, but it is **not restarted after a phone reboot** (only the reminder is), and there is no way to check from the app that it is recording.
    - ⬜ Persist the "tracking enabled" setting and restart the location service automatically at boot.
    - ⬜ Ask for the *Allow all the time* location permission (needed by Android to start the service from the boot receiver) and explain why.
@@ -105,5 +107,3 @@ Status legend: ✅ done · 🚧 in progress · ⬜ not started
      - **While recording**: notify immediately if the phone's location is switched off.
      - The 20:30 reminder can mention how long tracking was off today.
    - ⬜ Tune the detection thresholds and battery use after real-trip feedback.
-6. ⬜ **Step 6 — Summary, preset editing and export**
-   - Add history and summaries (km and CO₂), editing of presets / CO₂ factors, and data export (JSON / CSV).
