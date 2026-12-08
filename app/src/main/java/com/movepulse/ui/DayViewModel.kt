@@ -1,0 +1,149 @@
+package com.movepulse.ui
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+import com.movepulse.data.DefaultPresets
+import com.movepulse.data.MockData
+import com.movepulse.data.TripSegment
+import com.movepulse.domain.Calculations
+import com.movepulse.domain.SegmentOps
+import java.time.LocalDate
+import kotlin.math.ceil
+import kotlin.math.floor
+
+enum class ViewMode { LIST, TIMELINE }
+
+class DayViewModel : ViewModel() {
+    val date: LocalDate = LocalDate.now()
+    val presets = DefaultPresets.all
+    private val points = MockData.build(date).first
+    private var nextId = 1000L
+    private val dayStartMillis = MockData.epochMillis(date, "00:00")
+
+    var segments by mutableStateOf(MockData.build(date).second)
+        private set
+
+    var mode by mutableStateOf(ViewMode.LIST)
+    var selectedId by mutableStateOf<Long?>(null)
+
+    // Timeline viewport, in minutes of the day.
+    var viewStartMin by mutableFloatStateOf(0f)
+        private set
+    var visibleMin by mutableFloatStateOf(1440f)
+        private set
+
+    init {
+        if (segments.isNotEmpty()) {
+            val first = floor(minuteOfDay(segments.first().startMillis) / 60f - 1f).coerceAtLeast(0f) * 60f
+            val last = ceil(minuteOfDay(segments.last().endMillis) / 60f + 1f).coerceAtMost(24f) * 60f
+            viewStartMin = first
+            visibleMin = (last - first).coerceAtLeast(MIN_VISIBLE)
+        }
+    }
+
+    fun minuteOfDay(millis: Long): Float = (millis - dayStartMillis) / SegmentOps.MINUTE.toFloat()
+
+    fun millisOfMinute(minute: Float): Long = dayStartMillis + (minute * SegmentOps.MINUTE).toLong()
+
+    /** Pinch-zoom + pan on the timeline, anchored on the gesture centroid. */
+    fun transform(centroidX: Float, panX: Float, zoom: Float, widthPx: Float) {
+        val oldPpm = widthPx / visibleMin
+        val anchor = viewStartMin + centroidX / oldPpm
+        val newVisible = (visibleMin / zoom).coerceIn(MIN_VISIBLE, 1440f)
+        val newPpm = widthPx / newVisible
+        visibleMin = newVisible
+        viewStartMin = (anchor - centroidX / newPpm - panX / newPpm).coerceIn(0f, 1440f - newVisible)
+    }
+
+    fun preset(id: String) = presets.first { it.id == id }
+
+    fun moveBoundary(i: Int, millis: Long) {
+        segments = SegmentOps.moveBoundary(segments, i, millis, points)
+    }
+
+    private val dayEndMillis get() = dayStartMillis + 24 * 60 * SegmentOps.MINUTE
+
+    fun isFreeEdge(i: Int, isEnd: Boolean) = SegmentOps.isFreeEdge(segments, i, isEnd)
+
+    fun edgeLimits(i: Int, isEnd: Boolean) = SegmentOps.edgeLimits(segments, i, isEnd, dayStartMillis, dayEndMillis)
+
+    fun moveEdge(i: Int, isEnd: Boolean, millis: Long) {
+        segments = SegmentOps.moveEdge(segments, i, isEnd, millis, dayStartMillis, dayEndMillis, points)
+    }
+
+    private var lastPresetId = DefaultPresets.MY_CAR
+
+    /** Time step of the timeline grid for the current zoom (minutes). */
+    fun axisStep(): Int = when {
+        visibleMin > 480f -> 60
+        visibleMin > 200f -> 30
+        visibleMin > 90f -> 10
+        else -> 5
+    }
+
+    /**
+     * Tap on an empty spot of the timeline: creates a manual segment as long as the zoom step
+     * (e.g. one hour when the grid shows hours) and selects it so its preset can be chosen.
+     */
+    fun createAt(tapMinute: Float) {
+        val (start, end) = SegmentOps.cellAround(segments, millisOfMinute(tapMinute), axisStep(), dayStartMillis, dayEndMillis) ?: return
+        val distance = gpsDistanceKm(start, end) ?: estimateKm(lastPresetId, start, end)
+        val id = nextId++
+        segments = SegmentOps.insertSorted(
+            segments,
+            TripSegment(id = id, dayDate = date.toString(), startMillis = start, endMillis = end,
+                distanceKm = distance, presetId = lastPresetId, manual = true),
+        )
+        selectedId = id
+    }
+
+    fun setDistance(id: Long, km: Double) {
+        segments = segments.map { if (it.id == id) it.copy(distanceKm = km.coerceAtLeast(0.0)) else it }
+    }
+
+    fun split(i: Int) { segments = SegmentOps.split(segments, i, nextId++, points) }
+
+    fun mergeWithNext(i: Int) { segments = SegmentOps.mergeWithNext(segments, i, points) }
+
+    fun delete(id: Long) { segments = segments.filterNot { it.id == id } }
+
+    fun setPreset(id: Long, presetId: String) {
+        lastPresetId = presetId
+        val usesPassengers = preset(presetId).usesPassengers
+        segments = segments.map {
+            if (it.id == id) it.copy(presetId = presetId, passengers = if (usesPassengers) it.passengers else 1) else it
+        }
+    }
+
+    fun setPassengers(id: Long, passengers: Int) {
+        segments = segments.map { if (it.id == id) it.copy(passengers = passengers.coerceAtLeast(1)) else it }
+    }
+
+    fun validate(start: Long, end: Long) = SegmentOps.validateRange(segments, start, end)
+
+    fun gpsDistanceKm(start: Long, end: Long) = SegmentOps.gpsDistanceKm(points, start, end)
+
+    fun estimateKm(presetId: String, start: Long, end: Long) =
+        Calculations.estimateDistanceKm(preset(presetId), start, end)
+
+    /** First hole in the day between two segments, used to prefill the manual form. */
+    fun firstGap(): Pair<Long, Long>? =
+        segments.zipWithNext().firstOrNull { (a, b) -> a.endMillis < b.startMillis }
+            ?.let { (a, b) -> a.endMillis to b.startMillis }
+
+    fun addManual(start: Long, end: Long, presetId: String, passengers: Int, distanceKm: Double) {
+        if (validate(start, end) != null) return
+        val seg = TripSegment(
+            id = nextId++, dayDate = date.toString(), startMillis = start, endMillis = end,
+            distanceKm = distanceKm, presetId = presetId, passengers = passengers, manual = true,
+        )
+        segments = SegmentOps.insertSorted(segments, seg)
+    }
+
+    private companion object {
+        const val MIN_VISIBLE = 45f
+    }
+}

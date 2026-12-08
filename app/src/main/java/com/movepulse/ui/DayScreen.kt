@@ -1,0 +1,271 @@
+package com.movepulse.ui
+
+import android.app.Activity
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimeInput
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.movepulse.data.TripSegment
+import com.movepulse.domain.Calculations
+import com.movepulse.domain.SegmentOps
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+internal val timeFmt = DateTimeFormatter.ofPattern("HH:mm")
+internal fun fmt(millis: Long): String =
+    Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalTime().format(timeFmt)
+
+private fun toMillis(date: LocalDate, time: LocalTime): Long =
+    date.atTime(time).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+
+private fun toLocalTime(millis: Long): LocalTime =
+    Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalTime().withSecond(0).withNano(0)
+
+internal fun km(v: Double) = String.format(Locale.US, "%.1f km", v)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DayScreen(vm: DayViewModel) {
+    var showAdd by remember { mutableStateOf(false) }
+    var addPrefill by remember { mutableStateOf<Pair<Long, Long>?>(null) }
+
+    val activity = LocalContext.current as? Activity
+    DisposableEffect(vm.mode) {
+        activity?.requestedOrientation = if (vm.mode == ViewMode.TIMELINE) {
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        } else {
+            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        }
+        onDispose {}
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Day ${vm.date}") },
+                actions = {
+                    TextButton(onClick = { addPrefill = null; showAdd = true }) { Text("Add") }
+                    TextButton(onClick = {
+                        vm.mode = if (vm.mode == ViewMode.LIST) ViewMode.TIMELINE else ViewMode.LIST
+                    }) { Text(if (vm.mode == ViewMode.LIST) "Timeline" else "List") }
+                },
+            )
+        },
+    ) { padding ->
+        Box(Modifier.padding(padding)) {
+            when (vm.mode) {
+                ViewMode.LIST -> ListView(vm, onAddGap = { st, en -> addPrefill = st to en; showAdd = true })
+                ViewMode.TIMELINE -> TimelineView(vm, onSelect = { vm.selectedId = it })
+            }
+        }
+    }
+    vm.selectedId?.let { SegmentSheet(vm, it) { vm.selectedId = null } }
+    if (showAdd) AddSegmentDialog(vm, addPrefill) { showAdd = false }
+}
+
+@Composable
+private fun ListView(vm: DayViewModel, onAddGap: (Long, Long) -> Unit) {
+    val segments = vm.segments
+    LazyColumn(
+        modifier = Modifier.padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item { Text("Total: ${km(segments.sumOf { it.distanceKm })}", style = MaterialTheme.typography.titleMedium) }
+        itemsIndexed(segments, key = { _, s -> s.id }) { i, seg ->
+            Column {
+                if (vm.isFreeEdge(i, false)) EdgeSlider(vm, i, false)
+                SegmentCard(vm, seg)
+                val next = segments.getOrNull(i + 1)
+                if (next != null) {
+                    if (SegmentOps.isContiguous(segments, i)) {
+                        BoundarySlider(
+                            vm, seg.endMillis, seg.startMillis + SegmentOps.MINUTE, next.endMillis - SegmentOps.MINUTE,
+                            onMove = { vm.moveBoundary(i, it) }, onMerge = { vm.mergeWithNext(i) },
+                        )
+                    } else {
+                        EdgeSlider(vm, i, true)
+                        TextButton(onClick = { onAddGap(seg.endMillis, next.startMillis) }) {
+                            Text("No data ${fmt(seg.endMillis)} – ${fmt(next.startMillis)} · tap to add", color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                } else if (vm.isFreeEdge(i, true)) EdgeSlider(vm, i, true)
+            }
+            // the edge of the next segment that faces the same no-data zone
+            val next = segments.getOrNull(i + 1)
+            if (next != null && !SegmentOps.isContiguous(segments, i)) EdgeSlider(vm, i + 1, false)
+        }
+    }
+}
+
+@Composable
+private fun SegmentCard(vm: DayViewModel, seg: TripSegment) {
+    val minutes = (seg.endMillis - seg.startMillis) / SegmentOps.MINUTE
+    val speed = Calculations.averageSpeedKmh(seg.distanceKm, seg.startMillis, seg.endMillis)
+    Card(Modifier.fillMaxWidth().clickable { vm.selectedId = seg.id }) {
+        Column(Modifier.padding(12.dp)) {
+            Text("${fmt(seg.startMillis)} – ${fmt(seg.endMillis)}  ·  ${vm.preset(seg.presetId).name}" +
+                if (seg.manual) "  (manual)" else "", style = MaterialTheme.typography.titleSmall)
+            Text("${km(seg.distanceKm)}  ·  $minutes min  ·  ${String.format(Locale.US, "%.1f", speed)} km/h")
+        }
+    }
+}
+
+/** Slider on the edge of segment [i] that touches a no-data zone (same look as a boundary slider). */
+@Composable
+private fun EdgeSlider(vm: DayViewModel, i: Int, isEnd: Boolean) {
+    val seg = vm.segments.getOrNull(i) ?: return
+    val (lo, hi) = vm.edgeLimits(i, isEnd)
+    BoundarySlider(vm, if (isEnd) seg.endMillis else seg.startMillis, lo, hi, onMove = { vm.moveEdge(i, isEnd, it) })
+}
+
+/** The single slider type used everywhere: moves a boundary at [millis] within [lo]..[hi]. */
+@Composable
+private fun BoundarySlider(
+    vm: DayViewModel, millis: Long, lo: Long, hi: Long,
+    onMove: (Long) -> Unit, onMerge: (() -> Unit)? = null,
+) {
+    val min = vm.minuteOfDay(lo)
+    val max = vm.minuteOfDay(hi)
+    Column {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("Boundary ${fmt(millis)}", style = MaterialTheme.typography.bodySmall)
+            if (onMerge != null) TextButton(onClick = onMerge) { Text("Merge") }
+        }
+        if (max > min) Slider(
+            value = vm.minuteOfDay(millis).coerceIn(min, max),
+            onValueChange = { onMove(vm.millisOfMinute(it)) },
+            valueRange = min..max,
+        )
+    }
+}
+
+@Composable
+private fun AddSegmentDialog(vm: DayViewModel, prefill: Pair<Long, Long>?, onDismiss: () -> Unit) {
+    val gap = remember { prefill ?: vm.firstGap() }
+    var startTime by remember { mutableStateOf(gap?.let { toLocalTime(it.first) } ?: LocalTime.of(12, 0)) }
+    var endTime by remember { mutableStateOf(gap?.let { toLocalTime(it.second) } ?: LocalTime.of(13, 0)) }
+    var presetId by remember { mutableStateOf(vm.presets.first().id) }
+    var menu by remember { mutableStateOf(false) }
+    var passengersText by remember { mutableStateOf("1") }
+    var distanceText by remember { mutableStateOf("") }
+
+    val start = toMillis(vm.date, startTime)
+    val end = toMillis(vm.date, endTime)
+    val preset = vm.preset(presetId)
+    val error = when (vm.validate(start, end)) {
+        SegmentOps.RangeError.START_NOT_BEFORE_END -> "Start must be before end"
+        SegmentOps.RangeError.OVERLAP -> "Overlaps an existing segment"
+        null -> null
+    }
+    val gps = if (error == null) vm.gpsDistanceKm(start, end) else null
+    val manualKm = distanceText.replace(',', '.').toDoubleOrNull()
+    val passengers = passengersText.toIntOrNull()
+    val distance = gps ?: manualKm
+    val canSave = error == null && distance != null && distance >= 0 && (!preset.usesPassengers || (passengers ?: 0) >= 1)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Add a segment") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TimeField("Start", startTime, Modifier.weight(1f)) { startTime = it }
+                    TimeField("End", endTime, Modifier.weight(1f)) { endTime = it }
+                }
+                Column {
+                    OutlinedButton(onClick = { menu = true }) { Text("Preset: ${preset.name}") }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        vm.presets.forEach {
+                            DropdownMenuItem(text = { Text(it.name) }, onClick = { presetId = it.id; menu = false })
+                        }
+                    }
+                }
+                if (preset.usesPassengers) {
+                    OutlinedTextField(passengersText, { passengersText = it }, label = { Text("Passengers") }, singleLine = true)
+                }
+                if (gps != null) {
+                    Text("Distance from GPS: ${km(gps)}")
+                } else {
+                    OutlinedTextField(distanceText, { distanceText = it }, label = { Text("Distance (km)") }, singleLine = true)
+                    TextButton(
+                        enabled = error == null,
+                        onClick = { distanceText = String.format(Locale.US, "%.1f", vm.estimateKm(presetId, start, end)) },
+                    ) { Text("Estimate from duration") }
+                }
+                if (error != null) Text(error, color = MaterialTheme.colorScheme.error)
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = canSave, onClick = {
+                vm.addManual(start, end, presetId, passengers?.coerceAtLeast(1) ?: 1, distance!!)
+                onDismiss()
+            }) { Text("Add") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+/** Read-only time field; tapping it opens a Material time picker (dial, switchable to keypad). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TimeField(label: String, value: LocalTime, modifier: Modifier = Modifier, onChange: (LocalTime) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    OutlinedButton(onClick = { open = true }, modifier = modifier) {
+        Text("$label ${value.format(timeFmt)}")
+    }
+    if (open) {
+        val state = rememberTimePickerState(initialHour = value.hour, initialMinute = value.minute, is24Hour = true)
+        AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text(label) },
+            text = {
+                // the dial does not fit in landscape: use the compact numeric input there
+                val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+                if (landscape) TimeInput(state = state) else TimePicker(state = state)
+            },
+            confirmButton = {
+                TextButton(onClick = { onChange(LocalTime.of(state.hour, state.minute)); open = false }) { Text("OK") }
+            },
+            dismissButton = { TextButton(onClick = { open = false }) { Text("Cancel") } },
+        )
+    }
+}
