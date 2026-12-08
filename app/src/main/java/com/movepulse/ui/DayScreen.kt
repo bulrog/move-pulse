@@ -99,6 +99,7 @@ internal fun km(v: Double) = String.format(Locale.US, "%.1f km", v)
 fun DayScreen(vm: DayViewModel) {
     if (!vm.loaded) return
     var showAdd by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
     var addPrefill by remember { mutableStateOf<Pair<Long, Long>?>(null) }
 
     val activity = LocalContext.current as? Activity
@@ -120,6 +121,7 @@ fun DayScreen(vm: DayViewModel) {
                     TextButton(onClick = {
                         vm.mode = if (vm.mode == ViewMode.LIST) ViewMode.TIMELINE else ViewMode.LIST
                     }) { Text(if (vm.mode == ViewMode.LIST) "Timeline" else "List") }
+                    TextButton(onClick = { showSettings = true }) { Text("⚙") }
                 },
             )
         },
@@ -132,6 +134,7 @@ fun DayScreen(vm: DayViewModel) {
         }
     }
     vm.selectedId?.let { SegmentSheet(vm, it) { vm.selectedId = null } }
+    if (showSettings) SettingsDialog(vm) { showSettings = false }
     if (showAdd) AddSegmentDialog(vm, addPrefill) { showAdd = false }
 }
 
@@ -283,7 +286,7 @@ private fun AddSegmentDialog(vm: DayViewModel, prefill: Pair<Long, Long>?, onDis
 /** Read-only time field; tapping it opens a Material time picker (dial, switchable to keypad). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TimeField(label: String, value: LocalTime, modifier: Modifier = Modifier, onChange: (LocalTime) -> Unit) {
+internal fun TimeField(label: String, value: LocalTime, modifier: Modifier = Modifier, onChange: (LocalTime) -> Unit) {
     var open by remember { mutableStateOf(false) }
     OutlinedButton(onClick = { open = true }, modifier = modifier) {
         Text("$label ${value.format(timeFmt)}")

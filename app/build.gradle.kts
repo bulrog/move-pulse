@@ -45,6 +45,7 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     val room = "2.6.1"
+    implementation("com.google.android.gms:play-services-location:21.3.0")
     implementation("androidx.room:room-runtime:$room")
     implementation("androidx.room:room-ktx:$room")
     ksp("androidx.room:room-compiler:$room")

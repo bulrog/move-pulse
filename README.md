@@ -86,7 +86,11 @@ Status legend: ✅ done · 🚧 in progress · ⬜ not started
    - Finalise per-segment preset selection, the conditional *number of passengers* field, day validation and the display of km and CO₂ totals.
    - ✅ Preset selector, passengers, manual distance, CO₂ per segment, day summary (km, CO₂, per-preset breakdown), validation (gaps, overlaps, missing distances) with a *Validate day* button.
    - ✅ Per-segment preset selector and passengers stepper (edit sheet), manual distance when there is no GPS data.
-4. ⬜ **Step 4 — Real collection on Android and daily notification**
+4. ✅ **Step 4 — Real collection on Android and daily notification**
    - Hook up location/activity collection, handle Android permissions, and add the automatic end-of-day notification (configurable time + deep link to the day).
+   - ✅ Foreground location service (Fused Location, one point every ~30 s / 10 m) writing to Room, with runtime permission handling.
+   - ✅ Automatic trip detection from GPS (`AutoSegmenter`: walking vs vehicle from smoothed speed) that only fills free time, so manual edits are kept (⚙ → *Detect trips from GPS*).
+   - ✅ Daily reminder notification (default 20:30, configurable in ⚙, rescheduled after reboot); tapping it opens the app. It uses an inexact alarm, so it can arrive up to about an hour late.
+   - ⚠️ Not verified on a real trip yet: speed thresholds and battery use. The reminder notification itself was not seen firing.
 5. ⬜ **Step 5 — Summary, preset editing and export**
    - Add history and summaries (km and CO₂), editing of presets / CO₂ factors, and data export (JSON / CSV).

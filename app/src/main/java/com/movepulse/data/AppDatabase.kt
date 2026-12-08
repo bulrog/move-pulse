@@ -27,6 +27,9 @@ interface PointDao {
 
     @Insert
     suspend fun insertAll(points: List<LocationPoint>)
+
+    @Query("DELETE FROM location_point WHERE timestampMillis >= :from AND timestampMillis < :to")
+    suspend fun deleteBetween(from: Long, to: Long)
 }
 
 @Dao
@@ -37,6 +40,15 @@ interface DayDao {
     // @Upsert updates in place: REPLACE would delete the row and cascade-delete its segments.
     @Upsert
     suspend fun upsert(day: DayRecord)
+}
+
+@Dao
+interface SettingsDao {
+    @Query("SELECT * FROM app_settings WHERE id = 1")
+    suspend fun get(): AppSettings?
+
+    @Upsert
+    suspend fun save(settings: AppSettings)
 }
 
 @Dao
@@ -68,6 +80,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun segmentDao(): SegmentDao
     abstract fun pointDao(): PointDao
     abstract fun dayDao(): DayDao
+    abstract fun settingsDao(): SettingsDao
 
     companion object {
         @Volatile private var instance: AppDatabase? = null

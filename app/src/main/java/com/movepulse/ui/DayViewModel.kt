@@ -17,6 +17,10 @@ import com.movepulse.data.DefaultPresets
 import com.movepulse.data.MockData
 import com.movepulse.data.TripSegment
 import com.movepulse.domain.Calculations
+import com.movepulse.data.AppSettings
+import com.movepulse.domain.AutoSegmenter
+import com.movepulse.domain.fillFreeTime
+import com.movepulse.reminder.ReminderScheduler
 import com.movepulse.domain.DaySummary
 import com.movepulse.domain.DayValidation
 import com.movepulse.domain.SegmentOps
@@ -70,19 +74,15 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             db.presetDao().insertAll(presets)
             val dayEnd = dayStartMillis + 24 * 60 * SegmentOps.MINUTE
-            var record = db.dayDao().get(dateKey)
-            if (record == null) {
-                // First launch of the day: seed it with mock data (replaced by real collection in step 4).
-                val (mockPoints, mockSegments) = MockData.build(date)
-                record = DayRecord(dateKey)
-                db.dayDao().upsert(record)
-                db.pointDao().insertAll(mockPoints.map { it.copy(id = 0) })
-                db.segmentDao().replaceDay(dateKey, mockSegments)
-            }
+            val record = db.dayDao().get(dateKey) ?: DayRecord(dateKey).also { db.dayDao().upsert(it) }
             points = db.pointDao().between(dayStartMillis, dayEnd)
             segments = db.segmentDao().forDay(dateKey)
             nextId = maxOf(nextId, (segments.maxOfOrNull { it.id } ?: 0L) + 1)
             if (record.validated) validatedSnapshot = segments
+            val st = db.settingsDao().get() ?: AppSettings().also { db.settingsDao().save(it) }
+            reminderHour = st.reminderHour
+            reminderMinute = st.reminderMinute
+            ReminderScheduler.schedule(getApplication(), st.reminderHour, st.reminderMinute)
             fitViewport()
             loaded = true
 
@@ -93,6 +93,40 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
                     DayRecord(dateKey, validated == segs, if (validated == segs) System.currentTimeMillis() else null),
                 )
             }
+        }
+    }
+
+    var reminderHour by mutableStateOf(20)
+        private set
+    var reminderMinute by mutableStateOf(30)
+        private set
+
+    fun setReminder(hour: Int, minute: Int) {
+        reminderHour = hour
+        reminderMinute = minute
+        viewModelScope.launch { db.settingsDao().save(AppSettings(1, hour, minute)) }
+        ReminderScheduler.schedule(getApplication(), hour, minute)
+    }
+
+    /** Reloads the day's GPS points and proposes segments for the time not covered yet. Returns how many were added. */
+    fun recomputeFromGps(onDone: (Int) -> Unit) {
+        viewModelScope.launch {
+            points = db.pointDao().between(dayStartMillis, dayStartMillis + 24 * 60 * SegmentOps.MINUTE)
+            val before = segments.size
+            val proposed = AutoSegmenter.segment(points, dateKey)
+            segments = fillFreeTime(segments, proposed, points, { nextId++ })
+            fitViewport()
+            onDone(segments.size - before)
+        }
+    }
+
+    /** Deletes the segments, the GPS points and the validation of the day. */
+    fun resetDay() {
+        viewModelScope.launch {
+            db.pointDao().deleteBetween(dayStartMillis, dayStartMillis + 24 * 60 * SegmentOps.MINUTE)
+            points = emptyList()
+            segments = emptyList()
+            validatedSnapshot = null
         }
     }
 
