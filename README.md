@@ -73,13 +73,20 @@ The emission factors below are a configurable baseline, meant to reflect the use
 
 ## 5. Step-by-step action plan
 
-1. **Step 1 — Scoping and data model**
+Status legend: ✅ done · 🚧 in progress · ⬜ not started
+
+1. ✅ **Step 1 — Scoping and data model**
    - Create the Room entities (`DayRecord`, `LocationPoint`, `TripSegment`, `TransportPreset`, `AppSettings`), the distance / speed / CO₂ calculation logic and the default presets.
-2. **Step 2 — Day screen with mock data, sliders and manual entry**
+   - ✅ Entities, default presets, calculations and unit tests. 🚧 The Room database is declared but not wired into the UI yet (the app currently runs on in-memory mock data).
+2. ✅ **Step 2 — Day screen with mock data, sliders and manual entry**
    - Build the day view in Compose with segments, average speed, boundary-adjustment *sliders* and a manual segment form (start/end time, preset, distance).
-3. **Step 3 — Preset selector, passengers and day validation**
+   - ✅ List view with boundary sliders, split / merge / delete and a manual-add form with a time picker.
+   - ✅ Landscape **timeline view**: colour per preset, pinch-zoom and pan, draggable boundary handles (also on edges next to no-data zones), tap on an empty spot to create an entry at the zoom step.
+3. 🚧 **Step 3 — Preset selector, passengers and day validation**
    - Finalise per-segment preset selection, the conditional *number of passengers* field, day validation and the display of km and CO₂ totals.
-4. **Step 4 — Real collection on Android and daily notification**
+   - ✅ Per-segment preset selector and passengers stepper (edit sheet), manual distance when there is no GPS data.
+   - ⬜ Day validation, CO₂ computation and totals (per segment, per preset, per day).
+4. ⬜ **Step 4 — Real collection on Android and daily notification**
    - Hook up location/activity collection, handle Android permissions, and add the automatic end-of-day notification (configurable time + deep link to the day).
-5. **Step 5 — Summary, preset editing and export**
+5. ⬜ **Step 5 — Summary, preset editing and export**
    - Add history and summaries (km and CO₂), editing of presets / CO₂ factors, and data export (JSON / CSV).
