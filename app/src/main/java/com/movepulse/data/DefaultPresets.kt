@@ -1,8 +1,8 @@
 package com.movepulse.data
 
 /**
- * Préréglages par défaut. Les facteurs sont des valeurs indicatives, éditables (étape 5).
- * Voitures : g CO₂ par km et **par véhicule**. Transports collectifs : par passager.
+ * Default presets. Factors are indicative values, editable later (step 5).
+ * Cars: g CO₂ per km **per vehicle**. Public transport: per passenger.
  */
 object DefaultPresets {
     const val MY_CAR = "my_car"
@@ -14,12 +14,12 @@ object DefaultPresets {
     const val PLANE = "plane"
 
     val all = listOf(
-        TransportPreset(MY_CAR, "Ma voiture", 120.0, perVehicle = true, usesPassengers = true, typicalSpeedKmh = 60.0),
-        TransportPreset(OTHER_CAR, "Voiture de quelqu'un", 150.0, perVehicle = true, usesPassengers = true, typicalSpeedKmh = 60.0),
+        TransportPreset(MY_CAR, "My car", 120.0, perVehicle = true, usesPassengers = true, typicalSpeedKmh = 60.0),
+        TransportPreset(OTHER_CAR, "Someone else's car", 150.0, perVehicle = true, usesPassengers = true, typicalSpeedKmh = 60.0),
         TransportPreset(TGV, "TGV", 2.4, perVehicle = false, usesPassengers = false, typicalSpeedKmh = 200.0),
-        TransportPreset(DIESEL_TRAIN, "Train diesel", 80.0, perVehicle = false, usesPassengers = false, typicalSpeedKmh = 70.0),
-        TransportPreset(BIKE, "Vélo", 0.0, perVehicle = false, usesPassengers = false, typicalSpeedKmh = 18.0),
-        TransportPreset(WALK, "Marche", 0.0, perVehicle = false, usesPassengers = false, typicalSpeedKmh = 5.0),
-        TransportPreset(PLANE, "Avion", 150.0, perVehicle = false, usesPassengers = false, typicalSpeedKmh = 700.0),
+        TransportPreset(DIESEL_TRAIN, "Diesel train", 80.0, perVehicle = false, usesPassengers = false, typicalSpeedKmh = 70.0),
+        TransportPreset(BIKE, "Bike", 0.0, perVehicle = false, usesPassengers = false, typicalSpeedKmh = 18.0),
+        TransportPreset(WALK, "Walking", 0.0, perVehicle = false, usesPassengers = false, typicalSpeedKmh = 5.0),
+        TransportPreset(PLANE, "Plane", 150.0, perVehicle = false, usesPassengers = false, typicalSpeedKmh = 700.0),
     )
 }

@@ -5,7 +5,7 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-/** Une journée (clé = date ISO `yyyy-MM-dd`) et son état de validation. */
+/** A day (key = ISO date `yyyy-MM-dd`) and its validation state. */
 @Entity(tableName = "day_record")
 data class DayRecord(
     @PrimaryKey val date: String,
@@ -13,7 +13,7 @@ data class DayRecord(
     val validatedAtMillis: Long? = null,
 )
 
-/** Point de localisation horodaté collecté pendant un déplacement. */
+/** Timestamped location point collected during a trip. */
 @Entity(tableName = "location_point", indices = [Index("timestampMillis")])
 data class LocationPoint(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -24,10 +24,10 @@ data class LocationPoint(
 )
 
 /**
- * Préréglage de transport.
+ * Transport preset.
  *
- * Convention explicite des facteurs : [emissionGPerKm] est exprimé **par véhicule** si
- * [perVehicle] = true (divisé ensuite par le nombre de passagers), sinon **par passager**.
+ * Explicit factor convention: [emissionGPerKm] is expressed **per vehicle** if
+ * [perVehicle] = true (then divided by the number of passengers), otherwise **per passenger**.
  */
 @Entity(tableName = "transport_preset")
 data class TransportPreset(
@@ -39,7 +39,7 @@ data class TransportPreset(
     val typicalSpeedKmh: Double,
 )
 
-/** Segment de déplacement, détecté automatiquement ou ajouté manuellement. */
+/** Trip segment, either auto-detected or added manually. */
 @Entity(
     tableName = "trip_segment",
     foreignKeys = [
@@ -59,12 +59,12 @@ data class TripSegment(
     val manual: Boolean = false,
 ) {
     init {
-        require(startMillis < endMillis) { "début doit être < fin" }
-        require(passengers >= 1) { "passengers doit être >= 1" }
+        require(startMillis < endMillis) { "start must be < end" }
+        require(passengers >= 1) { "passengers must be >= 1" }
     }
 }
 
-/** Réglages de l'application (ligne unique, id = 1). */
+/** Application settings (single row, id = 1). */
 @Entity(tableName = "app_settings")
 data class AppSettings(
     @PrimaryKey val id: Int = 1,

@@ -1,85 +1,85 @@
 # MovePulse
 
-Application personnelle **Android** de suivi de déplacements, de découpage de journée et d'estimation de kilomètres et d'émissions de CO₂.
+Personal **Android** app for tracking trips, splitting the day into segments, and estimating kilometres and CO₂ emissions.
 
-Pensée comme un outil personnel sobre, local-first et fidèle à la réalité de la journée (dans l'esprit d'un suivi personnel sans gamification, sans points ni compte obligatoire).
-
----
-
-## 1. Objectif et philosophie
-
-- **Usage personnel et local-first** : les données de localisation, de segments, de préréglages et de validation sont stockées localement sur le téléphone (base Room / SQLite).
-- **Validation de fin de journée** : l'application rassemble les déplacements de la journée et propose une **vue consolidée à valider**, plutôt que d'interrompre l'utilisateur pendant ses trajets.
-- **Contrôle humain sur le découpage** : l'auto-découpage propose une première segmentation avec distance, durée et vitesse moyenne, et l'utilisateur peut **ajuster les frontières entre segments avec des sliders**.
-- **Rattrapage manuel simple** : en cas de trou de géolocalisation ou d'oubli, l'utilisateur peut ajouter un segment manuellement avec heure de début, heure de fin, préréglage et distance.
-- **Préréglages et paramètres fins** : chaque segment est rattaché à un préréglage (*Ma voiture*, *Voiture de quelqu'un*, *TGV*, *Train diesel*, *Vélo*, *Marche*, *Avion*) avec des paramètres contextuels comme le **nombre de passagers**.
+Designed as a sober, local-first personal tool that reflects what the day really looked like: no gamification, no points, no mandatory account.
 
 ---
 
-## 2. Parcours utilisateur principal
+## 1. Goal and philosophy
 
-1. **Collecte des déplacements dans la journée**
-   - L'application collecte des points horodatés (et éventuellement des signaux de mouvement Android) lorsqu'un déplacement se produit.
-2. **Affichage de la journée et auto-découpage**
-   - L'utilisateur ouvre la vue d'une journée (aujourd'hui ou un jour précédent).
-   - L'application affiche les **segments** détectés sur la journée avec : plage horaire, distance (km), durée et **vitesse moyenne (km/h)**.
-3. **Ajustement des segments via des sliders**
-   - L'utilisateur peut déplacer les bornes entre segments adjacents à l'aide de **sliders** (et scinder ou fusionner un segment si besoin).
-   - La distance, la durée et la vitesse moyenne des segments impactés se recalculent en temps réel.
-4. **Ajout manuel d'un segment (rattrapage / trou GPS)**
-   - L'utilisateur peut créer un nouveau segment manuellement en saisissant :
-     - **Heure de début** et **heure de fin** (avec contrôle de cohérence `début < fin` et gestion des chevauchements avec les segments existants).
-     - **Préréglage** dès la création (*Ma voiture*, *Voiture de quelqu'un*, *TGV*, *Train diesel*, *Vélo*, *Marche*, *Avion*) et ses paramètres associés (ex. *nombre de passagers*).
-     - **Distance en km** : calculée si des points GPS exploitables existent sur la plage, ou **saisie manuelle** (avec possibilité d'une estimation rapide via la durée et la vitesse moyenne typique du préréglage choisi) quand il manque des données GPS.
-5. **Attribution du préréglage et des paramètres**
-   - Pour chaque segment (automatique ou manuel), l'utilisateur vérifie ou choisit le **préréglage** et renseigne les paramètres contextuels (par exemple le **nombre de passagers**, `1` par défaut, pour *Ma voiture* ou *Voiture de quelqu'un*).
-6. **Validation, kilomètres et calcul de CO₂**
-   - Une fois la journée validée, l'application calcule les kilomètres et les émissions de CO₂ par segment, par préréglage et sur la journée complète.
-7. **Notification automatique de rappel de fin de journée**
-   - Une notification locale programmée (à une heure configurable, par défaut par exemple **20h30**) rappelle à l'utilisateur de vérifier et valider ses déplacements du jour.
-   - Cliquer sur la notification ouvre directement la vue de la journée à valider.
-8. **Historique et synthèse**
-   - Consultation des totaux (km et CO₂) par jour, semaine ou mois, et répartition par préréglage.
+- **Personal and local-first**: location data, segments, presets and validation state are stored locally on the phone (Room / SQLite database).
+- **End-of-day validation**: the app gathers the day's trips and offers a **consolidated view to validate**, rather than interrupting the user during their journeys.
+- **Human control over segmentation**: auto-splitting proposes a first segmentation with distance, duration and average speed, and the user can **adjust the boundaries between segments with sliders**.
+- **Simple manual catch-up**: when there is a GPS gap or something was forgotten, the user can add a segment manually with start time, end time, preset and distance.
+- **Presets and fine-grained parameters**: each segment is attached to a preset (*My car*, *Someone else's car*, *TGV*, *Diesel train*, *Bike*, *Walking*, *Plane*) with contextual parameters such as the **number of passengers**.
 
 ---
 
-## 3. Préréglages et règles de calcul CO₂
+## 2. Main user flow
 
-Les facteurs d'émission ci-dessous servent de base configurable afin de refléter au mieux l'usage réel de l'utilisateur.
+1. **Collecting trips during the day**
+   - The app collects timestamped points (and possibly Android motion signals) while a trip is happening.
+2. **Day view and auto-splitting**
+   - The user opens the view of a day (today or a previous day).
+   - The app shows the **segments** detected during the day with: time range, distance (km), duration and **average speed (km/h)**.
+3. **Adjusting segments with sliders**
+   - The user can move the boundaries between adjacent segments with **sliders** (and split or merge a segment if needed).
+   - Distance, duration and average speed of the affected segments are recomputed in real time.
+4. **Manually adding a segment (catch-up / GPS gap)**
+   - The user can create a new segment manually by entering:
+     - **Start time** and **end time** (with a `start < end` consistency check and handling of overlaps with existing segments).
+     - **Preset** at creation time (*My car*, *Someone else's car*, *TGV*, *Diesel train*, *Bike*, *Walking*, *Plane*) and its associated parameters (e.g. *number of passengers*).
+     - **Distance in km**: computed if usable GPS points exist in the range, or **entered manually** (with an optional quick estimate based on duration and the typical average speed of the chosen preset) when GPS data is missing.
+5. **Assigning the preset and parameters**
+   - For each segment (automatic or manual), the user checks or chooses the **preset** and fills in contextual parameters (e.g. the **number of passengers**, `1` by default, for *My car* or *Someone else's car*).
+6. **Validation, kilometres and CO₂ computation**
+   - Once the day is validated, the app computes kilometres and CO₂ emissions per segment, per preset and for the whole day.
+7. **Automatic end-of-day reminder notification**
+   - A scheduled local notification (at a configurable time, **20:30** by default) reminds the user to review and validate the day's trips.
+   - Tapping the notification opens the view of the day to validate directly.
+8. **History and summary**
+   - View totals (km and CO₂) per day, week or month, and the breakdown by preset.
 
-| Préréglage | Paramètre contextuel | Logique de calcul indicative |
+---
+
+## 3. Presets and CO₂ calculation rules
+
+The emission factors below are a configurable baseline, meant to reflect the user's actual usage as closely as possible.
+
+| Preset | Contextual parameter | Indicative calculation |
 | :--- | :--- | :--- |
-| **Ma voiture** | Nombre de passagers (`>= 1`) | `(distance_km * facteur_vehicule_g_par_km) / nb_passagers` |
-| **Voiture de quelqu'un** | Nombre de passagers (`>= 1`) | `(distance_km * facteur_voiture_tiers_g_par_km) / nb_passagers` |
-| **TGV** | Optionnel (ex. passagers = `1`) | `distance_km * facteur_tgv_g_par_km` |
-| **Train diesel** | Optionnel (ex. passagers = `1`) | `distance_km * facteur_train_diesel_g_par_km` |
-| **Vélo** | Aucun | `0 g CO₂` (`distance_km` comptabilisé) |
-| **Marche** | Aucun | `0 g CO₂` (`distance_km` comptabilisé) |
-| **Avion** | Optionnel | `distance_km * facteur_avion_g_par_km` |
+| **My car** | Number of passengers (`>= 1`) | `(distance_km * vehicle_factor_g_per_km) / passengers` |
+| **Someone else's car** | Number of passengers (`>= 1`) | `(distance_km * third_party_car_factor_g_per_km) / passengers` |
+| **TGV** | Optional (e.g. passengers = `1`) | `distance_km * tgv_factor_g_per_km` |
+| **Diesel train** | Optional (e.g. passengers = `1`) | `distance_km * diesel_train_factor_g_per_km` |
+| **Bike** | None | `0 g CO₂` (`distance_km` is still counted) |
+| **Walking** | None | `0 g CO₂` (`distance_km` is still counted) |
+| **Plane** | Optional | `distance_km * plane_factor_g_per_km` |
 
-> Note : la convention des facteurs d'émission (émission **par véhicule** divisée par le nombre de passagers vs émission **par passager**) doit être explicite dans le modèle de données et dans l'interface de configuration.
-
----
-
-## 4. Architecture et stack technique envisagée
-
-- **Plateforme** : Android uniquement (développement dans **Android Studio**).
-- **Langage et UI** : Kotlin + **Jetpack Compose** (à partir d'une *Empty Activity*).
-- **Persistance locale** : **Room** (SQLite) pour les points, segments, préréglages, journées validées et réglages.
-- **Localisation et activité** : *Fused Location Provider* et/ou *Activity Recognition*, avec gestion des permissions runtime et des optimisations batterie Android.
-- **Rappels planifiés** : planification locale (ex. *WorkManager* / *AlarmManager*) avec canal de notification dédié et gestion de la permission `POST_NOTIFICATIONS` (Android 13+).
+> Note: the emission-factor convention (emission **per vehicle** divided by the number of passengers vs emission **per passenger**) must be explicit in the data model and in the settings UI.
 
 ---
 
-## 5. Plan d'action étape par étape
+## 4. Architecture and planned tech stack
 
-1. **Étape 1 — Cadrage et modèle de données**
-   - Créer les entités Room (`DayRecord`, `LocationPoint`, `TripSegment`, `TransportPreset`, `AppSettings`), la logique de calcul distance / vitesse / CO₂ et les préréglages par défaut.
-2. **Étape 2 — Écran de journée avec données simulées (mock), sliders et ajout manuel**
-   - Construire la vue de la journée en Compose avec segments, vitesse moyenne, *sliders* d'ajustement des bornes et formulaire d'ajout manuel d'un segment (heure début/fin, préréglage, distance).
-3. **Étape 3 — Sélecteur de préréglages, passagers et validation de journée**
-   - Finaliser le choix du préréglage par segment, le champ *nombre de passagers* conditionnel, la validation d'une journée et l'affichage des totaux km et CO₂.
-4. **Étape 4 — Collecte réelle sur Android et notification quotidienne**
-   - Brancher la collecte de localisation/activité, gérer les permissions Android, et ajouter la notification automatique de fin de journée (heure configurable + ouverture directe sur le jour).
-5. **Étape 5 — Synthèse, édition des préréglages et export**
-   - Ajouter l'historique et les synthèses (km et CO₂), l'édition des préréglages/facteurs CO₂ et l'export des données (JSON / CSV).
+- **Platform**: Android only (developed in **Android Studio**).
+- **Language and UI**: Kotlin + **Jetpack Compose** (starting from an *Empty Activity*).
+- **Local persistence**: **Room** (SQLite) for points, segments, presets, validated days and settings.
+- **Location and activity**: *Fused Location Provider* and/or *Activity Recognition*, with runtime permission handling and Android battery optimisation handling.
+- **Scheduled reminders**: local scheduling (e.g. *WorkManager* / *AlarmManager*) with a dedicated notification channel and handling of the `POST_NOTIFICATIONS` permission (Android 13+).
+
+---
+
+## 5. Step-by-step action plan
+
+1. **Step 1 — Scoping and data model**
+   - Create the Room entities (`DayRecord`, `LocationPoint`, `TripSegment`, `TransportPreset`, `AppSettings`), the distance / speed / CO₂ calculation logic and the default presets.
+2. **Step 2 — Day screen with mock data, sliders and manual entry**
+   - Build the day view in Compose with segments, average speed, boundary-adjustment *sliders* and a manual segment form (start/end time, preset, distance).
+3. **Step 3 — Preset selector, passengers and day validation**
+   - Finalise per-segment preset selection, the conditional *number of passengers* field, day validation and the display of km and CO₂ totals.
+4. **Step 4 — Real collection on Android and daily notification**
+   - Hook up location/activity collection, handle Android permissions, and add the automatic end-of-day notification (configurable time + deep link to the day).
+5. **Step 5 — Summary, preset editing and export**
+   - Add history and summaries (km and CO₂), editing of presets / CO₂ factors, and data export (JSON / CSV).
