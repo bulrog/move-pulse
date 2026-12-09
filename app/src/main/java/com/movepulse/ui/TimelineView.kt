@@ -53,7 +53,7 @@ fun TimelineView(vm: DayViewModel, onSelect: (Long) -> Unit) {
     if (!vm.debug) { TimelineMain(vm, onSelect, Modifier.fillMaxSize()); return }
     Row(Modifier.fillMaxSize()) {
         TimelineMain(vm, onSelect, Modifier.weight(1f).fillMaxHeight(), debugCharts = true)
-        PositionCloud(vm, Modifier.width(190.dp).fillMaxHeight().padding(end = 8.dp, top = 4.dp, bottom = 4.dp))
+        PositionCloud(vm, Modifier.width(210.dp).fillMaxHeight().padding(end = 8.dp, top = 4.dp, bottom = 4.dp))
     }
 }
 

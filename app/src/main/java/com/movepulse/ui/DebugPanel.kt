@@ -141,8 +141,8 @@ fun PositionCloud(vm: DayViewModel, modifier: Modifier) {
     val to = vm.millisOfMinute(vm.viewStartMin + vm.visibleMin)
     val shown = vm.rawPoints.filter { it.timestampMillis in from..to }.sortedBy { it.timestampMillis }
     Canvas(modifier) {
-        val title = "positions ${hm.format(Instant.ofEpochMilli(from))}–${hm.format(Instant.ofEpochMilli(to))} · ${shown.size} pts"
-        txt(measurer, title, Offset(0f, 0f), label)
+        txt(measurer, "Map of the visible period", Offset(0f, 0f), label.copy(fontSize = 10.sp))
+        txt(measurer, "${hm.format(Instant.ofEpochMilli(from))}–${hm.format(Instant.ofEpochMilli(to))} · ${shown.size} points · north up", Offset(0f, 12.dp.toPx()), label)
         if (shown.size < 2) return@Canvas
         val lat0 = shown.first().latitude; val lon0 = shown.first().longitude
         val k = 111_190.0
@@ -150,8 +150,8 @@ fun PositionCloud(vm: DayViewModel, modifier: Modifier) {
         val ys = shown.map { (it.latitude - lat0) * k }
         val minX = xs.min(); val maxX = xs.max(); val minY = ys.min(); val maxY = ys.max()
         val span = max(max(maxX - minX, maxY - minY), 20.0)
-        val pad = 8.dp.toPx(); val top = 14.dp.toPx()
-        val side = minOf(size.width, size.height - top) - 2 * pad
+        val pad = 8.dp.toPx(); val top = 28.dp.toPx(); val legendH = 40.dp.toPx()
+        val side = minOf(size.width, size.height - top - legendH) - 2 * pad
         val scale = side / span
         fun px(i: Int) = Offset(pad + ((xs[i] - minX) * scale).toFloat(), top + pad + side - ((ys[i] - minY) * scale).toFloat())
         val path = Path(); var started = false
@@ -159,13 +159,30 @@ fun PositionCloud(vm: DayViewModel, modifier: Modifier) {
             if ((shown[i].accuracyMeters ?: 0f) >= MAX_ACCURACY_M) return@forEach
             if (!started) { path.moveTo(px(i).x, px(i).y); started = true } else path.lineTo(px(i).x, px(i).y)
         }
+        drawRect(Color.Gray.copy(alpha = 0.4f), Offset(pad / 2, top + pad / 2), Size(side + pad, side + pad), style = Stroke(1f))
         drawPath(path, Color.Gray, style = Stroke(1.dp.toPx()))
         shown.indices.forEach { i ->
             val a = shown[i].accuracyMeters
             drawCircle(accuracyColor(a), 3.dp.toPx(), px(i))
             if ((a ?: 0f) >= MAX_ACCURACY_M) drawCircle(BAD, 6.dp.toPx(), px(i), style = Stroke(1.5.dp.toPx()))
         }
-        val m = span.toInt()
-        txt(measurer, "window ≈ $m m wide · green ≤50 m · amber <100 m · red ring ignored", Offset(0f, size.height - 12.dp.toPx()), label)
+        // first and last point of the period
+        val first = px(0); val last = px(shown.size - 1)
+        drawCircle(Color.Black, 6.dp.toPx(), first, style = Stroke(2.dp.toPx()))
+        txt(measurer, "start", first + Offset(7.dp.toPx(), -5.dp.toPx()), label.copy(color = Color.Black))
+        drawCircle(Color.Black, 6.dp.toPx(), last, style = Stroke(2.dp.toPx()))
+        txt(measurer, "end", last + Offset(7.dp.toPx(), -5.dp.toPx()), label.copy(color = Color.Black))
+        // scale bar: a round number of metres
+        val bar = listOf(10.0, 20.0, 50.0, 100.0, 200.0, 500.0, 1000.0, 2000.0, 5000.0, 10000.0, 20000.0, 50000.0).lastOrNull { it * scale <= side / 2 } ?: 10.0
+        val by = top + side + pad * 2 + 4.dp.toPx()
+        drawLine(Color.Black, Offset(pad, by), Offset(pad + (bar * scale).toFloat(), by), 2.dp.toPx())
+        txt(measurer, if (bar >= 1000) "${(bar / 1000).toInt()} km" else "${bar.toInt()} m", Offset(pad + (bar * scale).toFloat() + 4.dp.toPx(), by - 6.dp.toPx()), label)
+        var lx = 0f
+        listOf(GOOD to "≤50 m", MEDIUM to "<100 m", BAD to "ignored").forEach { (c, t) ->
+            drawCircle(c, 3.dp.toPx(), Offset(lx + 3.dp.toPx(), by + 11.dp.toPx()))
+            txt(measurer, t, Offset(lx + 9.dp.toPx(), by + 5.dp.toPx()), label)
+            lx += 62.dp.toPx()
+        }
+        txt(measurer, "grey line = path of reliable points", Offset(0f, by + 17.dp.toPx()), label)
     }
 }
