@@ -86,7 +86,7 @@ Status legend: ✅ done · 🚧 in progress · ⬜ not started
    - Finalise per-segment preset selection, the conditional *number of passengers* field, day validation and the display of km and CO₂ totals.
    - ✅ Preset selector, passengers, manual distance, CO₂ per segment, day summary (km, CO₂, per-preset breakdown), validation (gaps, overlaps, missing distances) with a *Validate day* button.
    - ✅ Per-segment preset selector and passengers stepper (edit sheet), manual distance when there is no GPS data.
-4. ✅ **Step 4 — Real collection on Android and daily notification**
+4. 🚧 **Step 4 — Real collection on Android and daily notification**
    - Hook up location/activity collection, handle Android permissions, and add the automatic end-of-day notification (configurable time + deep link to the day).
    - ✅ Foreground location service (Fused Location, one point every ~30 s / 10 m) writing to Room, with runtime permission handling.
    - ✅ Automatic trip detection from GPS (`AutoSegmenter`: walking vs vehicle from smoothed speed) that only fills free time, so manual edits are kept (⚙ → *Detect trips from GPS*).
@@ -102,9 +102,9 @@ Status legend: ✅ done · 🚧 in progress · ⬜ not started
      - ⬜ a car trip in dense traffic (slow, stop-and-go), to check it is not taken for running or cycling
      - ⬜ a day with long stationary periods (office, home) to check the *stationary* gaps
    - ✅ **Detection documented in the app** (transparency for anyone using it, and a reference for debugging without the conversation or the artifacts): ⚙ → *How detection works* lists the steps and the current thresholds (read from the code, so the page cannot go stale) and shows worked examples with charts (walk with a stop, wandering at home, coarse position fix, jog, car in a traffic jam). The examples use synthetic points but are run through the real detector, and unit tests (`MethodExamplesTest`) keep their outcomes true.
-     - ⬜ Add examples from real outings (cycling, a walk) once recorded, and a chart for a real day (times and speeds only, no coordinates).
-   - ⚠️ Battery use not measured yet.
-5. 🟡 **Step 5 — History, summaries, preset editing and export** (split into small deliverables)
+   - ⬜ Add examples from real outings to the in-app documentation (cycling, a walk) once recorded, and a chart for a real day (times and speeds only, no coordinates).
+   - ⬜ Measure battery use (not measured yet).
+5. 🚧 **Step 5 — History, summaries, preset editing and export** (split into small deliverables)
    - ✅ **5a. Browse the days** (needed to compare detection over several days of real outings):
      - ✅ `‹ Previous` / `Next ›` buttons above the day (never beyond today); the day shown is saved before switching.
      - ✅ Tap the date to open the **list of days** that have segments or GPS points (newest first): segments, km, CO₂, validated ✓, or "GPS points only, not analysed yet".
