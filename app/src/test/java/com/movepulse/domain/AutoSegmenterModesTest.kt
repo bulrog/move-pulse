@@ -19,13 +19,13 @@ class AutoSegmenterModesTest {
         assertEquals(listOf(WALK), modes(SyntheticTrack().move(13.0, 0.0, 4.5)))
     }
 
-    @Test fun roundTripToTheBakerWithAShortStopIsOneWalk() {
-        val t = SyntheticTrack().move(2.7, 0.0, 4.5).still(1.5, 6.0).move(2.7, 180.0, 4.5).still(5.0, 6.0)
+    @Test fun roundTripToTheBakerWithAStopUnderFiveMinutesIsOneWalk() {
+        val t = SyntheticTrack().move(2.7, 0.0, 4.5).still(4.0, 6.0).move(2.7, 180.0, 4.5).still(5.0, 6.0)
         assertEquals(listOf(WALK), modes(t))
     }
 
-    @Test fun longerStopAtTheShopGivesOutboundAndReturnWalks() {
-        val t = SyntheticTrack().move(2.7, 0.0, 4.5).still(4.0, 6.0).move(2.7, 180.0, 4.5).still(5.0, 6.0)
+    @Test fun stopOverFiveMinutesGivesOutboundAndReturnWalks() {
+        val t = SyntheticTrack().move(2.7, 0.0, 4.5).still(7.0, 6.0).move(2.7, 180.0, 4.5).still(5.0, 6.0)
         assertEquals(listOf(WALK, WALK), modes(t))
     }
 

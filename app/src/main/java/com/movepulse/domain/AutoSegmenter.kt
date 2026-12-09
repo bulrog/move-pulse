@@ -17,7 +17,7 @@ data class Thresholds(
     val carMaxKmh: Double = 35.0,
     val carMedianKmh: Double = 25.0,
     val maxPointGapMs: Long = 10 * 60_000L,
-    val mergeStopMs: Long = 2 * 60_000L,
+    val mergeStopMs: Long = 5 * 60_000L,
     val minSegmentMs: Long = 2 * 60_000L,
     val minSegmentKm: Double = 0.1,
     val minExtentM: Double = 150.0,
@@ -98,6 +98,11 @@ object AutoSegmenter {
             runs += Run(c, i, j)
             i = j + 1
         }
+        // Tiny blips of "movement" (a GPS jitter lasting under a minute) are not movement: dropping them keeps
+        // them from bridging two real runs and restarting the stop timer below.
+        val blipMs = 60_000L
+        runs.removeAll { it.cls == Cls.SLOW && pts[it.to + 1].timestampMillis - pts[it.from].timestampMillis < blipMs }
+
         // Short stops (not recording gaps) do not split a trip of the same class.
         val merged = mutableListOf<Run>()
         for (r in runs) {

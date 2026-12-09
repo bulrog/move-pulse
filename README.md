@@ -160,7 +160,7 @@ A first segmentation is built from movement, then each segment is classified fro
 | Cycling | median ≥ 12 km/h and 90th percentile ≤ 35 (and not matching running) |
 | Car | maximum > 35 km/h, or median > 25 km/h, or any other fast pattern |
 
-Applied to every mode: a segment lasts at least 2 minutes and 100 m, and its positions must spread over at least **150 m** (largest distance between two points, so loops count but wandering in a house or shop does not). Stops shorter than 2 minutes do not split a trip of the same mode (so a longer stop, e.g. in a shop, gives an outbound and a return segment).
+Applied to every mode: a segment lasts at least 2 minutes and 100 m, and its positions must spread over at least **150 m** (largest distance between two points, so loops count but wandering in a house or shop does not). Stops of up to **5 minutes** do not split a trip of the same mode (a quick errand such as the bakery stays in one segment); a longer stop gives an outbound and a return segment. The limit is `Thresholds.mergeStopMs`; GPS jitter bursts under a minute during a stop are ignored so they cannot restart the stop timer.
 
 Known limits: a car in dense traffic (max < 20 km/h) looks like running or cycling; a fast downhill ride (> 35 km/h) looks like a car; very slow jogging (< 7 km/h) looks like walking. Android's activity recognition (accelerometer) could remove these confusions later. The mode can always be corrected by hand.
 
