@@ -123,6 +123,19 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Replaces today's segments by a fresh detection. GPS points are kept; manual edits are lost. */
+    fun redetectFromGps(onDone: (Int) -> Unit) {
+        viewModelScope.launch {
+            points = db.pointDao().between(dayStartMillis, dayStartMillis + 24 * 60 * SegmentOps.MINUTE)
+            validatedSnapshot = null
+            segments = AutoSegmenter.segment(points, dateKey).also { list ->
+                list.maxOfOrNull { it.id }?.let { nextId = maxOf(nextId, it + 1) }
+            }
+            fitViewport()
+            onDone(segments.size)
+        }
+    }
+
     /** Deletes the segments, the GPS points and the validation of the day. */
     fun resetDay() {
         viewModelScope.launch {

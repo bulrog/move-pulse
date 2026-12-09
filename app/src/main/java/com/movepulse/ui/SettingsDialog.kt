@@ -35,6 +35,7 @@ fun SettingsDialog(vm: DayViewModel, onDismiss: () -> Unit) {
     val tracking by TrackingService.isRunning.collectAsState()
     var message by remember { mutableStateOf<String?>(null) }
     var confirmReset by remember { mutableStateOf(false) }
+    var confirmRedetect by remember { mutableStateOf(false) }
 
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
         if (granted[Manifest.permission.ACCESS_FINE_LOCATION] == true) {
@@ -75,11 +76,25 @@ fun SettingsDialog(vm: DayViewModel, onDismiss: () -> Unit) {
                     onClick = { vm.recomputeFromGps { n -> message = if (n > 0) "$n segment(s) added from GPS." else "No new trip found in the free time." } },
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Detect trips from GPS") }
+                OutlinedButton(onClick = { confirmRedetect = true }, modifier = Modifier.fillMaxWidth()) { Text("Re-detect from GPS") }
                 OutlinedButton(onClick = { confirmReset = true }, modifier = Modifier.fillMaxWidth()) { Text("Reset today") }
                 message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+    )
+
+    if (confirmRedetect) AlertDialog(
+        onDismissRequest = { confirmRedetect = false },
+        title = { Text("Re-detect from GPS?") },
+        text = { Text("Today's segments are replaced by a new detection. Your manual edits and the validation are lost. GPS points are kept.") },
+        confirmButton = {
+            TextButton(onClick = {
+                confirmRedetect = false
+                vm.redetectFromGps { n -> message = "$n segment(s) detected." }
+            }) { Text("Replace") }
+        },
+        dismissButton = { TextButton(onClick = { confirmRedetect = false }) { Text("Cancel") } },
     )
 
     if (confirmReset) AlertDialog(
