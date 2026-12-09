@@ -161,6 +161,6 @@ fun PositionCloud(vm: DayViewModel, modifier: Modifier) {
             if ((a ?: 0f) >= MAX_ACCURACY_M) drawCircle(BAD, 6.dp.toPx(), px(i), style = Stroke(1.5.dp.toPx()))
         }
         val m = span.toInt()
-        drawText(measurer, "extent ≈ $m m · green ≤50 m · amber <100 m · red ring ignored", Offset(0f, size.height - 12.dp.toPx()), label)
+        drawText(measurer, "window ≈ $m m wide · green ≤50 m · amber <100 m · red ring ignored", Offset(0f, size.height - 12.dp.toPx()), label)
     }
 }

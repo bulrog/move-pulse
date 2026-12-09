@@ -95,6 +95,7 @@ Status legend: ✅ done · 🚧 in progress · ⬜ not started
    - ✅ First real trips recorded. Car detection works very well; walking detection is **too sensitive** (see section 6).
    - ✅ Mode detection rules (walking / running / cycling / car, filters against GPS drift and indoor wandering, short stops merged) — see section 6.3. Implemented and covered by unit tests on **synthetic recordings**; thresholds are **provisional** until real outings are available.
    - ✅ Gaps between segments are shown as *not moving* (the *no data* / *stationary* distinction was removed) and never block day validation (see section 6.1). New *Running* preset.
+   - ✅ **Debug view**: the *Debug* button of the timeline shows, on the same time axis, the speed between GPS points (raw dots and the smoothed line used by the detector, with the 1.5 and 7 km/h thresholds), the accuracy of each point (with the 100 m limit), and a position cloud of the visible time window (relative metres, colour = accuracy, red ring = ignored). Pinch to zoom on a period to inspect it.
    - ⬜ **Validation on real outings** (needs recorded data, to be done when available — then tune the thresholds):
      - ⬜ a walking trip with a real purpose (e.g. to a shop, 500 m – 1 km), and a short round trip
      - ⬜ a run (jogging, > 7 km/h)
