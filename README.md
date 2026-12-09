@@ -94,7 +94,7 @@ Status legend: ✅ done · 🚧 in progress · ⬜ not started
    - ✅ The reminder notification was seen firing on a real phone.
    - ✅ First real trips recorded. Car detection works very well; walking detection is **too sensitive** (see section 6).
    - ✅ Mode detection rules (walking / running / cycling / car, filters against GPS drift and indoor wandering, short stops merged) — see section 6.3. Implemented and covered by unit tests on **synthetic recordings**; thresholds are **provisional** until real outings are available.
-   - ✅ Stationary periods are shown as *stationary* instead of *no data* and no longer block day validation (see section 6.1). New *Running* preset.
+   - ✅ Gaps between segments are shown as *not moving* (the *no data* / *stationary* distinction was removed) and never block day validation (see section 6.1). New *Running* preset.
    - ⬜ **Validation on real outings** (needs recorded data, to be done when available — then tune the thresholds):
      - ⬜ a walking trip with a real purpose (e.g. to a shop, 500 m – 1 km), and a short round trip
      - ⬜ a run (jogging, > 7 km/h)
@@ -137,9 +137,9 @@ Observations from the first days of real recording (data read from the phone's d
 
 The location service only stores a point when the phone has moved by at least **10 m** (at most one point every 15–30 s). When the phone stays on a desk, no point is recorded at all. Over the first ~21 hours, 16 gaps longer than 10 minutes added up to about 1 065 minutes, and in about **849 of them (80 %)** the position before and after the gap was within 100 m, i.e. the phone had not really moved. A few gaps (e.g. ~380 m moved over 16–60 min with no point) can also come from Android's power saving delaying updates when the phone is idle with the screen off.
 
-Consequence: the day view currently shows every gap as **"No data"** and the validation refuses to validate the day, although most of these gaps are simply time spent in one place.
+Consequence: the day view used to show every gap as **"No data"** and the validation refused to validate the day, although most of these gaps are simply time spent in one place.
 
-Planned: show a gap whose start and end positions are close as **stationary** (neutral, does not block validation), and keep **"no data"** for gaps where the position changed without points. Optionally record a low-frequency heartbeat point (every 5–10 min) so that "tracking was running" can be told apart from "tracking was off" (step 6).
+Decision: a first version told *stationary* gaps (same position before and after, < 150 m) from *no data* gaps, but in practice the difference was not meaningful to the user and forced them to add a fake segment to validate a correct day. The distinction was **removed**: every gap is shown as *not moving* and does not block validation. Optionally record a low-frequency heartbeat point (every 5–10 min) so that "tracking was running" can be told apart from "tracking was off" (step 6).
 
 ### 6.2 Walking detection is too sensitive (GPS drift)
 

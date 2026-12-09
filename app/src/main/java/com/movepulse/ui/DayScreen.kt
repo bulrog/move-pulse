@@ -65,7 +65,6 @@ internal fun co2(grams: Double) =
     if (grams >= 1000) String.format(Locale.US, "%.2f kg", grams / 1000) else String.format(Locale.US, "%.0f g", grams)
 
 internal fun issueText(i: DayIssue) = when (i) {
-    is DayIssue.Gap -> "No data ${fmt(i.startMillis)} – ${fmt(i.endMillis)}"
     is DayIssue.Overlap -> "Segments ${i.firstIndex + 1} and ${i.firstIndex + 2} overlap"
     is DayIssue.ZeroDistance -> "A segment has no distance"
     DayIssue.Empty -> "No segment for this day"
@@ -165,10 +164,9 @@ private fun ListView(vm: DayViewModel, onAddGap: (Long, Long) -> Unit) {
                     } else {
                         EdgeSlider(vm, i, true)
                         TextButton(onClick = { onAddGap(seg.endMillis, next.startMillis) }) {
-                            val still = vm.isStationary(seg.endMillis, next.startMillis)
                             Text(
-                                (if (still) "Stationary" else "No data") + " ${fmt(seg.endMillis)} – ${fmt(next.startMillis)} · tap to add",
-                                color = if (still) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                                "Not moving ${fmt(seg.endMillis)} – ${fmt(next.startMillis)} · tap to add",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }

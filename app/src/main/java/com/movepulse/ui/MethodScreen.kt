@@ -90,8 +90,8 @@ fun MethodScreen(onDismiss: () -> Unit) {
                 Step("10. Distance", "The sum of the distances between the segment's points.")
 
                 H("Gaps between segments")
-                Body("If the phone was in the same place before and after a gap (less than 150 m apart) the gap is shown as “Stationary” " +
-                    "and does not prevent validating the day. If the position changed without points, or there are no points, it is “No data”.")
+                Body("Time between two segments is shown as “Not moving”: no trip was detected there. It does not prevent validating the day; " +
+                    "tap it to add a trip by hand if you did move.")
 
                 H("Examples")
                 Body("These examples use synthetic points, but the speeds and segments are computed by the real detector. " +

@@ -59,10 +59,8 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
     private var validatedSnapshot by mutableStateOf<List<TripSegment>?>(null)
     val isValidated get() = validatedSnapshot == segments
 
-    val summary: DaySummary get() = DayValidation.summarize(segments, presets, points)
+    val summary: DaySummary get() = DayValidation.summarize(segments, presets)
 
-    /** A gap during which the phone stayed in the same place (not "no data"). */
-    fun isStationary(start: Long, end: Long) = DayValidation.isStationary(points, start, end)
 
     fun segmentCo2(seg: TripSegment) = DayValidation.segmentCo2(seg, preset(seg.presetId))
 

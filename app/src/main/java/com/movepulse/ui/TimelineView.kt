@@ -117,10 +117,9 @@ fun TimelineView(vm: DayViewModel, onSelect: (Long) -> Unit) {
                                 .background(MaterialTheme.colorScheme.surfaceVariant),
                             contentAlignment = Alignment.Center,
                         ) {
-                            val still = vm.isStationary(seg.endMillis, next.startMillis)
                             if (pxToDp(gw) > 40.dp) Text(
-                                if (still) "stationary – tap to add" else "no data – tap to add", fontSize = 11.sp,
-                                color = if (still) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                                "not moving – tap to add", fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }

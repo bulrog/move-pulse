@@ -130,17 +130,6 @@ class AccuracyFilterTest {
         assertTrue(AutoSegmenter.segment(usablePoints(noisy), "2026-01-15").isEmpty())
         assertEquals(base.size + 4 - 2, usablePoints(noisy).size)
     }
-
-    @Test
-    fun stationaryGapIsNotBrokenByACoarseFix() {
-        val t = SyntheticTrack("09:00")
-        t.still(2.0)
-        val before = t.points.last()
-        val after = before.copy(timestampMillis = before.timestampMillis + 3_600_000, accuracyMeters = 10f)
-        val coarse = before.copy(timestampMillis = after.timestampMillis - 1_000, latitude = before.latitude + 385.0 / 111_190.0, accuracyMeters = 400f)
-        val pts = usablePoints(t.points + coarse + after)
-        assertTrue(DayValidation.isStationary(pts, before.timestampMillis, after.timestampMillis))
-    }
 }
 
 class TrafficJamTest {
