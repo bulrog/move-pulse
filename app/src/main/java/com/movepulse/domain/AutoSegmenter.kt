@@ -106,6 +106,22 @@ object AutoSegmenter {
         // Short stops (not recording gaps) do not split a trip of the same class.
         val merged = mutableListOf<Run>()
         for (r in runs) {
+            // A crawl (slow movement, e.g. creeping in a traffic jam) of at most mergeStopMs between two fast runs
+            // belongs to the same trip: drop the slow runs after the last fast one and bridge to it.
+            if (r.cls == Cls.FAST) {
+                var k = merged.size - 1
+                while (k >= 0 && merged[k].cls == Cls.SLOW) k--
+                if (k >= 0 && k < merged.size - 1) {
+                    val pf = merged[k]
+                    val gapFree = (pf.to + 1 until r.from).all { smoothed[it] != null }
+                    val spanMs = pts[r.from].timestampMillis - pts[pf.to + 1].timestampMillis
+                    if (gapFree && spanMs <= th.mergeStopMs) {
+                        pf.to = r.to
+                        while (merged.size > k + 1) merged.removeAt(merged.size - 1)
+                        continue
+                    }
+                }
+            }
             val prev = merged.lastOrNull()
             val between = if (prev != null) (prev.to + 1 until r.from) else IntRange.EMPTY
             val onlyStill = between.all { smoothed[it] != null }

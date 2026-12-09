@@ -142,3 +142,20 @@ class AccuracyFilterTest {
         assertTrue(DayValidation.isStationary(pts, before.timestampMillis, after.timestampMillis))
     }
 }
+
+class TrafficJamTest {
+    private fun modes(t: SyntheticTrack) = AutoSegmenter.segment(t.build(), "2026-01-15").map { it.presetId }
+    private fun fast(t: SyntheticTrack, min: Double) = t.move(min, 0.0, 5.0) { s -> 42 + 12 * sin(s / 30) }
+
+    @Test fun crawlingForTwoMinutesInsideACarTripKeepsOneCarSegment() {
+        val t = SyntheticTrack()
+        fast(t, 8.0).move(2.0, 0.0, 4.0).also { fast(it, 6.0) }.still(3.0)
+        assertEquals(listOf(MY_CAR), modes(t))
+    }
+
+    @Test fun crawlingForMoreThanFiveMinutesSplitsTheTrip() {
+        val t = SyntheticTrack()
+        fast(t, 8.0).move(7.0, 0.0, 4.0).also { fast(it, 6.0) }.still(3.0)
+        assertEquals(listOf(MY_CAR, MY_CAR), modes(t).filter { it == MY_CAR })
+    }
+}
