@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -49,8 +50,17 @@ private val BLOCK_HEIGHT = 96.dp
 
 @Composable
 fun TimelineView(vm: DayViewModel, onSelect: (Long) -> Unit) {
+    if (!vm.debug) { TimelineMain(vm, onSelect, Modifier.fillMaxSize()); return }
+    Row(Modifier.fillMaxSize()) {
+        TimelineMain(vm, onSelect, Modifier.weight(1f).fillMaxHeight(), debugCharts = true)
+        PositionCloud(vm, Modifier.width(190.dp).fillMaxHeight().padding(end = 8.dp, top = 4.dp, bottom = 4.dp))
+    }
+}
+
+@Composable
+private fun TimelineMain(vm: DayViewModel, onSelect: (Long) -> Unit, modifier: Modifier, debugCharts: Boolean = false) {
     val segments = vm.segments
-    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
+    Column(modifier.padding(horizontal = 12.dp)) {
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -151,6 +161,7 @@ fun TimelineView(vm: DayViewModel, onSelect: (Long) -> Unit) {
                 }
             }
         }
+        if (debugCharts) DebugCharts(vm)
     }
 }
 

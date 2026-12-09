@@ -42,6 +42,13 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
     private val db = AppDatabase.get(application)
     private val dateKey get() = date.toString()
     private var points: List<LocationPoint> = emptyList()
+
+    /** Every stored point of the day, including the imprecise ones (for the debug view). */
+    var rawPoints by mutableStateOf<List<LocationPoint>>(emptyList())
+        private set
+
+    /** Debug view: GPS speed, accuracy and position charts next to the timeline. */
+    var debug by mutableStateOf(false)
     private var nextId = 1000L
     private val dayStartMillis get() = MockData.epochMillis(date, "00:00")
 
@@ -107,8 +114,10 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
         val key = d.toString()
         val start = MockData.epochMillis(d, "00:00")
         val record = db.dayDao().get(key) ?: DayRecord(key).also { db.dayDao().upsert(it) }
-        val pts = usablePoints(db.pointDao().between(start, start + 24 * 60 * SegmentOps.MINUTE))
+        val raw = db.pointDao().between(start, start + 24 * 60 * SegmentOps.MINUTE)
+        val pts = usablePoints(raw)
         val segs = db.segmentDao().forDay(key)
+        rawPoints = raw
         points = pts
         nextId = maxOf(nextId, (segs.maxOfOrNull { it.id } ?: 0L) + 1)
         // One atomic change, so that the write-through never sees a new date with the old segments.
@@ -158,7 +167,8 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
     /** Reloads the day's GPS points and proposes segments for the time not covered yet. Returns how many were added. */
     fun recomputeFromGps(onDone: (Int) -> Unit) {
         viewModelScope.launch {
-            points = usablePoints(db.pointDao().between(dayStartMillis, dayStartMillis + 24 * 60 * SegmentOps.MINUTE))
+            rawPoints = db.pointDao().between(dayStartMillis, dayStartMillis + 24 * 60 * SegmentOps.MINUTE)
+            points = usablePoints(rawPoints)
             val before = segments.size
             val proposed = AutoSegmenter.segment(points, dateKey)
             segments = fillFreeTime(segments, proposed, points, { nextId++ })
@@ -170,7 +180,8 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
     /** Replaces today's segments by a fresh detection. GPS points are kept; manual edits are lost. */
     fun redetectFromGps(onDone: (Int) -> Unit) {
         viewModelScope.launch {
-            points = usablePoints(db.pointDao().between(dayStartMillis, dayStartMillis + 24 * 60 * SegmentOps.MINUTE))
+            rawPoints = db.pointDao().between(dayStartMillis, dayStartMillis + 24 * 60 * SegmentOps.MINUTE)
+            points = usablePoints(rawPoints)
             validatedSnapshot = null
             // The detector returns id = 0 for every segment: give each one a unique id (the list uses them as keys).
             segments = AutoSegmenter.segment(points, dateKey).map { it.copy(id = nextId++) }
@@ -183,6 +194,7 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
     fun resetDay() {
         viewModelScope.launch {
             db.pointDao().deleteBetween(dayStartMillis, dayStartMillis + 24 * 60 * SegmentOps.MINUTE)
+            rawPoints = emptyList()
             points = emptyList()
             segments = emptyList()
             validatedSnapshot = null

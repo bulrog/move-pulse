@@ -121,6 +121,7 @@ fun DayScreen(vm: DayViewModel) {
                     TextButton(onClick = {
                         vm.mode = if (vm.mode == ViewMode.LIST) ViewMode.TIMELINE else ViewMode.LIST
                     }) { Text(if (vm.mode == ViewMode.LIST) "Timeline" else "List") }
+                    if (vm.mode == ViewMode.TIMELINE) TextButton(onClick = { vm.debug = !vm.debug }) { Text(if (vm.debug) "Debug ✓" else "Debug") }
                     TextButton(onClick = { showSettings = true }) { Text("⚙") }
                 },
             )
