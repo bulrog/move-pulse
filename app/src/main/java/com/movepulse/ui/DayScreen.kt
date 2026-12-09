@@ -174,9 +174,6 @@ private fun ListView(vm: DayViewModel, onAddGap: (Long, Long) -> Unit) {
                     }
                 } else if (vm.isFreeEdge(i, true)) EdgeSlider(vm, i, true)
             }
-            // the edge of the next segment that faces the same no-data zone
-            val next = segments.getOrNull(i + 1)
-            if (next != null && !SegmentOps.isContiguous(segments, i)) EdgeSlider(vm, i + 1, false)
         }
     }
 }
