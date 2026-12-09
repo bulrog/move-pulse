@@ -174,9 +174,8 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             points = usablePoints(db.pointDao().between(dayStartMillis, dayStartMillis + 24 * 60 * SegmentOps.MINUTE))
             validatedSnapshot = null
-            segments = AutoSegmenter.segment(points, dateKey).also { list ->
-                list.maxOfOrNull { it.id }?.let { nextId = maxOf(nextId, it + 1) }
-            }
+            // The detector returns id = 0 for every segment: give each one a unique id (the list uses them as keys).
+            segments = AutoSegmenter.segment(points, dateKey).map { it.copy(id = nextId++) }
             fitViewport()
             onDone(segments.size)
         }
