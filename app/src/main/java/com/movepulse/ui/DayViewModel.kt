@@ -19,6 +19,7 @@ import com.movepulse.data.TripSegment
 import com.movepulse.domain.Calculations
 import com.movepulse.data.AppSettings
 import com.movepulse.domain.AutoSegmenter
+import com.movepulse.domain.usablePoints
 import com.movepulse.domain.fillFreeTime
 import com.movepulse.reminder.ReminderScheduler
 import com.movepulse.domain.DaySummary
@@ -78,7 +79,7 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
             db.presetDao().insertAll(presets)
             val dayEnd = dayStartMillis + 24 * 60 * SegmentOps.MINUTE
             val record = db.dayDao().get(dateKey) ?: DayRecord(dateKey).also { db.dayDao().upsert(it) }
-            points = db.pointDao().between(dayStartMillis, dayEnd)
+            points = usablePoints(db.pointDao().between(dayStartMillis, dayEnd))
             segments = db.segmentDao().forDay(dateKey)
             nextId = maxOf(nextId, (segments.maxOfOrNull { it.id } ?: 0L) + 1)
             if (record.validated) validatedSnapshot = segments
@@ -114,7 +115,7 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
     /** Reloads the day's GPS points and proposes segments for the time not covered yet. Returns how many were added. */
     fun recomputeFromGps(onDone: (Int) -> Unit) {
         viewModelScope.launch {
-            points = db.pointDao().between(dayStartMillis, dayStartMillis + 24 * 60 * SegmentOps.MINUTE)
+            points = usablePoints(db.pointDao().between(dayStartMillis, dayStartMillis + 24 * 60 * SegmentOps.MINUTE))
             val before = segments.size
             val proposed = AutoSegmenter.segment(points, dateKey)
             segments = fillFreeTime(segments, proposed, points, { nextId++ })
@@ -126,7 +127,7 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
     /** Replaces today's segments by a fresh detection. GPS points are kept; manual edits are lost. */
     fun redetectFromGps(onDone: (Int) -> Unit) {
         viewModelScope.launch {
-            points = db.pointDao().between(dayStartMillis, dayStartMillis + 24 * 60 * SegmentOps.MINUTE)
+            points = usablePoints(db.pointDao().between(dayStartMillis, dayStartMillis + 24 * 60 * SegmentOps.MINUTE))
             validatedSnapshot = null
             segments = AutoSegmenter.segment(points, dateKey).also { list ->
                 list.maxOfOrNull { it.id }?.let { nextId = maxOf(nextId, it + 1) }

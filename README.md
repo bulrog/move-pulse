@@ -156,3 +156,7 @@ A first segmentation is built from movement, then each segment is classified fro
 Applied to every mode: a segment lasts at least 2 minutes and 100 m, and its positions must spread over at least **150 m** (largest distance between two points, so loops count but wandering in a house or shop does not). Stops shorter than 2 minutes do not split a trip of the same mode (so a longer stop, e.g. in a shop, gives an outbound and a return segment).
 
 Known limits: a car in dense traffic (max < 20 km/h) looks like running or cycling; a fast downhill ride (> 35 km/h) looks like a car; very slow jogging (< 7 km/h) looks like walking. Android's activity recognition (accelerometer) could remove these confusions later. The mode can always be corrected by hand.
+
+### 6.4 Coarse position fixes
+
+The phone sometimes returns a coarse (network) fix with an accuracy of 200–600 m. It lands hundreds of metres from the real position and then jumps back at the next GPS fix, which looked like a 20–45 km/h trip while at the office (and broke the "stationary" test of the surrounding gap). Points with an accuracy above 100 m (`MAX_ACCURACY_M`) are now ignored for detection, distances and the stationary test; they stay stored. In the first two days 10 of 633 points were affected.

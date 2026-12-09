@@ -28,6 +28,13 @@ data class Thresholds(
  * Proposes a first segmentation of a day from raw GPS points: periods of movement, each classified as
  * walking, running, cycling or car from statistics of its smoothed speeds. The user then adjusts everything by hand.
  */
+/** Maximum reported accuracy (metres) for a point to be trusted. Coarse network fixes (200–600 m) jump around while stationary. */
+const val MAX_ACCURACY_M = 100f
+
+/** Drops imprecise points. Points without accuracy information are kept. */
+fun usablePoints(points: List<LocationPoint>, maxAccuracyM: Float = MAX_ACCURACY_M): List<LocationPoint> =
+    points.filter { (it.accuracyMeters ?: 0f) <= maxAccuracyM }
+
 object AutoSegmenter {
     private enum class Cls { SLOW, FAST }
     private enum class Mode { WALK, RUN, BIKE, CAR }

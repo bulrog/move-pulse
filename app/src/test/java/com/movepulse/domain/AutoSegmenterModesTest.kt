@@ -111,3 +111,34 @@ class AutoSegmenterModesTest {
         assertTrue(AutoSegmenter.segment(t, "2026-01-15", strict).isEmpty())
     }
 }
+
+class AccuracyFilterTest {
+    @Test
+    fun coarseNetworkFixesWhileStationaryAreIgnored() {
+        // At the office: precise points, then two coarse (400 m) fixes 385 m away that alternate with precise ones.
+        val t = SyntheticTrack("11:30")
+        t.still(7.0)
+        val base = t.points.toMutableList()
+        val last = base.last()
+        val jumpLat = last.latitude + 385.0 / 111_190.0
+        val noisy = base + listOf(
+            last.copy(timestampMillis = last.timestampMillis + 40_000, latitude = jumpLat, accuracyMeters = 400f),
+            last.copy(timestampMillis = last.timestampMillis + 100_000, accuracyMeters = 13f),
+            last.copy(timestampMillis = last.timestampMillis + 130_000, latitude = jumpLat, accuracyMeters = 400f),
+            last.copy(timestampMillis = last.timestampMillis + 160_000, accuracyMeters = 13f),
+        )
+        assertTrue(AutoSegmenter.segment(usablePoints(noisy), "2026-01-15").isEmpty())
+        assertEquals(base.size + 4 - 2, usablePoints(noisy).size)
+    }
+
+    @Test
+    fun stationaryGapIsNotBrokenByACoarseFix() {
+        val t = SyntheticTrack("09:00")
+        t.still(2.0)
+        val before = t.points.last()
+        val after = before.copy(timestampMillis = before.timestampMillis + 3_600_000, accuracyMeters = 10f)
+        val coarse = before.copy(timestampMillis = after.timestampMillis - 1_000, latitude = before.latitude + 385.0 / 111_190.0, accuracyMeters = 400f)
+        val pts = usablePoints(t.points + coarse + after)
+        assertTrue(DayValidation.isStationary(pts, before.timestampMillis, after.timestampMillis))
+    }
+}
