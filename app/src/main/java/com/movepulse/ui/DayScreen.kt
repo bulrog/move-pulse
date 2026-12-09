@@ -160,7 +160,11 @@ private fun ListView(vm: DayViewModel, onAddGap: (Long, Long) -> Unit) {
                     } else {
                         EdgeSlider(vm, i, true)
                         TextButton(onClick = { onAddGap(seg.endMillis, next.startMillis) }) {
-                            Text("No data ${fmt(seg.endMillis)} – ${fmt(next.startMillis)} · tap to add", color = MaterialTheme.colorScheme.error)
+                            val still = vm.isStationary(seg.endMillis, next.startMillis)
+                            Text(
+                                (if (still) "Stationary" else "No data") + " ${fmt(seg.endMillis)} – ${fmt(next.startMillis)} · tap to add",
+                                color = if (still) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                            )
                         }
                     }
                 } else if (vm.isFreeEdge(i, true)) EdgeSlider(vm, i, true)

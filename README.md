@@ -93,8 +93,8 @@ Status legend: ✅ done · 🚧 in progress · ⬜ not started
    - ✅ Daily reminder notification (default 20:30, configurable in ⚙, rescheduled after reboot); tapping it opens the app. It uses an inexact alarm, so it can arrive up to about an hour late.
    - ✅ The reminder notification was seen firing on a real phone.
    - ✅ First real trips recorded. Car detection works very well; walking detection is **too sensitive** (see section 6).
-   - ⬜ Mode detection rules (walking / running / cycling / car, filters against GPS drift and indoor wandering, short stops merged) — see section 6.3. Thresholds are **provisional**, validated on synthetic data only.
-   - ⬜ Show stationary periods as *stationary* instead of *no data*, so they no longer block day validation (see section 6.1).
+   - ✅ Mode detection rules (walking / running / cycling / car, filters against GPS drift and indoor wandering, short stops merged) — see section 6.3. Implemented and covered by unit tests on **synthetic recordings**; thresholds are **provisional** until real outings are available.
+   - ✅ Stationary periods are shown as *stationary* instead of *no data* and no longer block day validation (see section 6.1). New *Running* preset.
    - ⬜ **Validation on real outings** (needs recorded data, to be done when available — then tune the thresholds):
      - ⬜ a walking trip with a real purpose (e.g. to a shop, 500 m – 1 km), and a short round trip
      - ⬜ a run (jogging, > 7 km/h)
@@ -141,7 +141,7 @@ Example below (evening of the first test day): the two long green bands in the m
 
 Candidate rule (not applied yet): accept a walking segment only if its **net displacement** is at least ~100–150 m and its path length is not much larger than that displacement; also ignore steps shorter than the reported accuracy.
 
-### 6.3 Planned mode detection rules (provisional thresholds)
+### 6.3 Mode detection rules (implemented, provisional thresholds)
 
 A first segmentation is built from movement, then each segment is classified from statistics of its smoothed speeds (median, 90th percentile, maximum). All thresholds live in one place in the code and are meant to be tuned on real recordings.
 
@@ -153,6 +153,6 @@ A first segmentation is built from movement, then each segment is classified fro
 | Cycling | median ≥ 12 km/h and 90th percentile ≤ 35 (and not matching running) |
 | Car | maximum > 35 km/h, or median > 25 km/h, or any other fast pattern |
 
-Applied to every mode: a segment lasts at least 2 minutes and 100 m, and its positions must spread over at least **150 m** (largest distance between two points, so loops count but wandering in a house or shop does not). Stops shorter than 2 minutes do not split a trip of the same mode.
+Applied to every mode: a segment lasts at least 2 minutes and 100 m, and its positions must spread over at least **150 m** (largest distance between two points, so loops count but wandering in a house or shop does not). Stops shorter than 2 minutes do not split a trip of the same mode (so a longer stop, e.g. in a shop, gives an outbound and a return segment).
 
 Known limits: a car in dense traffic (max < 20 km/h) looks like running or cycling; a fast downhill ride (> 35 km/h) looks like a car; very slow jogging (< 7 km/h) looks like walking. Android's activity recognition (accelerometer) could remove these confusions later. The mode can always be corrected by hand.

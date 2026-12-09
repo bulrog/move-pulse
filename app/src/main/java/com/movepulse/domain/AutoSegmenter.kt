@@ -4,67 +4,132 @@ import com.movepulse.data.DefaultPresets
 import com.movepulse.data.LocationPoint
 import com.movepulse.data.TripSegment
 
+/** All the tunable thresholds of the detection, in one place (provisional: to be tuned on real recordings). */
+data class Thresholds(
+    val stillKmh: Double = 1.5,
+    val walkMaxKmh: Double = 7.0,
+    val walkMinMeanKmh: Double = 2.5,
+    val runMedianMaxKmh: Double = 13.0,
+    val runP90MaxKmh: Double = 16.0,
+    val runMaxKmh: Double = 20.0,
+    val bikeMedianMinKmh: Double = 12.0,
+    val bikeP90MaxKmh: Double = 35.0,
+    val carMaxKmh: Double = 35.0,
+    val carMedianKmh: Double = 25.0,
+    val maxPointGapMs: Long = 10 * 60_000L,
+    val mergeStopMs: Long = 2 * 60_000L,
+    val minSegmentMs: Long = 2 * 60_000L,
+    val minSegmentKm: Double = 0.1,
+    val minExtentM: Double = 150.0,
+    val smoothing: Int = 5,
+)
+
 /**
- * Proposes a first segmentation of a day from raw GPS points: periods of movement, classified as
- * walking or vehicle from the (smoothed) speed. The user then adjusts everything by hand.
+ * Proposes a first segmentation of a day from raw GPS points: periods of movement, each classified as
+ * walking, running, cycling or car from statistics of its smoothed speeds. The user then adjusts everything by hand.
  */
 object AutoSegmenter {
-    private const val STILL_KMH = 1.5
-    private const val WALK_MAX_KMH = 7.0
-    private const val MAX_POINT_GAP_MS = 10 * 60_000L
-    private const val MIN_SEGMENT_MS = 2 * 60_000L
-    private const val MIN_SEGMENT_KM = 0.1
-    private const val SMOOTHING = 5
+    private enum class Cls { SLOW, FAST }
+    private enum class Mode { WALK, RUN, BIKE, CAR }
 
-    private enum class Mode { STILL, WALK, VEHICLE }
-
-    private fun modeOf(kmh: Double) = when {
-        kmh < STILL_KMH -> Mode.STILL
-        kmh < WALK_MAX_KMH -> Mode.WALK
-        else -> Mode.VEHICLE
+    private fun presetOf(m: Mode) = when (m) {
+        Mode.WALK -> DefaultPresets.WALK
+        Mode.RUN -> DefaultPresets.RUNNING
+        Mode.BIKE -> DefaultPresets.BIKE
+        Mode.CAR -> DefaultPresets.MY_CAR
     }
 
-    private fun presetOf(mode: Mode) = if (mode == Mode.WALK) DefaultPresets.WALK else DefaultPresets.MY_CAR
+    private fun percentile(sorted: List<Double>, p: Double) = sorted[((sorted.size - 1) * p).toInt()]
+
+    /** Largest distance between two points of [run], in metres (subsampled for very long runs). */
+    internal fun extentM(run: List<LocationPoint>): Double {
+        val step = (run.size / 250).coerceAtLeast(1)
+        val sample = run.filterIndexed { i, _ -> i % step == 0 }
+        var best = 0.0
+        for (i in sample.indices) for (j in i + 1 until sample.size) {
+            best = maxOf(best, Calculations.haversineKm(sample[i].latitude, sample[i].longitude, sample[j].latitude, sample[j].longitude))
+        }
+        return best * 1000
+    }
 
     /** Segments (with id 0 and manual = false) for the day [dayDate]. */
-    fun segment(points: List<LocationPoint>, dayDate: String): List<TripSegment> {
+    fun segment(points: List<LocationPoint>, dayDate: String, th: Thresholds = Thresholds()): List<TripSegment> {
         val pts = points.sortedBy { it.timestampMillis }
         if (pts.size < 2) return emptyList()
 
         // One entry per consecutive pair of points; null speed = recording gap.
         val speeds = pts.zipWithNext { a, b ->
             val dt = b.timestampMillis - a.timestampMillis
-            if (dt <= 0 || dt > MAX_POINT_GAP_MS) null
+            if (dt <= 0 || dt > th.maxPointGapMs) null
             else Calculations.haversineKm(a.latitude, a.longitude, b.latitude, b.longitude) / (dt / 3_600_000.0)
         }
         val smoothed = speeds.indices.map { i ->
             if (speeds[i] == null) null
             else {
-                val window = (i - SMOOTHING / 2..i + SMOOTHING / 2).mapNotNull { speeds.getOrNull(it) }.sorted()
+                val window = (i - th.smoothing / 2..i + th.smoothing / 2).mapNotNull { speeds.getOrNull(it) }.sorted()
                 window[window.size / 2]
             }
         }
-        val modes = smoothed.map { it?.let(::modeOf) }
+        // null = gap, STILL = null class marker below
+        val classes: List<Cls?> = smoothed.map { v ->
+            when {
+                v == null || v < th.stillKmh -> null
+                v < th.walkMaxKmh -> Cls.SLOW
+                else -> Cls.FAST
+            }
+        }
+
+        // Runs of movement: (class, first pair, last pair)
+        data class Run(val cls: Cls, val from: Int, var to: Int)
+        val runs = mutableListOf<Run>()
+        var i = 0
+        while (i < classes.size) {
+            val c = classes[i]
+            if (c == null) { i++; continue }
+            var j = i
+            while (j + 1 < classes.size && classes[j + 1] == c) j++
+            runs += Run(c, i, j)
+            i = j + 1
+        }
+        // Short stops (not recording gaps) do not split a trip of the same class.
+        val merged = mutableListOf<Run>()
+        for (r in runs) {
+            val prev = merged.lastOrNull()
+            val between = if (prev != null) (prev.to + 1 until r.from) else IntRange.EMPTY
+            val onlyStill = between.all { smoothed[it] != null }
+            val stopMs = if (prev != null) pts[r.from].timestampMillis - pts[prev.to + 1].timestampMillis else Long.MAX_VALUE
+            if (prev != null && prev.cls == r.cls && onlyStill && stopMs <= th.mergeStopMs) prev.to = r.to
+            else merged += r.copy()
+        }
 
         val result = mutableListOf<TripSegment>()
-        var i = 0
-        while (i < modes.size) {
-            val mode = modes[i]
-            if (mode == null || mode == Mode.STILL) { i++; continue }
-            var j = i
-            while (j + 1 < modes.size && modes[j + 1] == mode) j++
-            // pairs i..j  <=> points i..j+1
-            val run = pts.subList(i, j + 2)
+        for (r in merged) {
+            val run = pts.subList(r.from, r.to + 2)
             val start = run.first().timestampMillis
             val end = run.last().timestampMillis
             val km = Calculations.pathDistanceKm(run)
-            if (end - start >= MIN_SEGMENT_MS && km >= MIN_SEGMENT_KM) {
-                result += TripSegment(
-                    dayDate = dayDate, startMillis = start, endMillis = end,
-                    distanceKm = km, presetId = presetOf(mode),
-                )
+            if (end - start < th.minSegmentMs || km < th.minSegmentKm) continue
+            if (extentM(run) < th.minExtentM) continue
+
+            val moving = (r.from..r.to).mapNotNull { smoothed[it] }.filter { it >= th.stillKmh }.sorted()
+            val median = moving[moving.size / 2]
+            val p90 = percentile(moving, 0.9)
+            val max = moving.last()
+            val meanKmh = km / ((end - start) / 3_600_000.0)
+
+            val mode = if (r.cls == Cls.SLOW) {
+                if (meanKmh < th.walkMinMeanKmh) continue
+                Mode.WALK
+            } else when {
+                max > th.carMaxKmh || median > th.carMedianKmh -> Mode.CAR
+                median < th.runMedianMaxKmh && p90 <= th.runP90MaxKmh && max <= th.runMaxKmh -> Mode.RUN
+                median >= th.bikeMedianMinKmh && p90 <= th.bikeP90MaxKmh -> Mode.BIKE
+                else -> Mode.CAR
             }
-            i = j + 1
+            result += TripSegment(
+                dayDate = dayDate, startMillis = start, endMillis = end,
+                distanceKm = km, presetId = presetOf(mode),
+            )
         }
         return result
     }

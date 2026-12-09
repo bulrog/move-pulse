@@ -11,6 +11,7 @@ fun presetColor(presetId: String): Color = when (presetId) {
     DefaultPresets.DIESEL_TRAIN -> Color(0xFF6D4C41)
     DefaultPresets.BIKE -> Color(0xFF2E7D32)
     DefaultPresets.WALK -> Color(0xFFFFB300)
+    DefaultPresets.RUNNING -> Color(0xFFEF6C00)
     DefaultPresets.PLANE -> Color(0xFF546E7A)
     else -> Color.Gray
 }

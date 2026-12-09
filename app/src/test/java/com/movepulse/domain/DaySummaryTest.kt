@@ -9,7 +9,9 @@ import org.junit.Test
 import java.time.LocalDate
 
 class DaySummaryTest {
-    private val segments = MockData.build(LocalDate.of(2026, 1, 15)).second
+    private val built = MockData.build(LocalDate.of(2026, 1, 15))
+    private val points = built.first
+    private val segments = built.second
     private val presets = DefaultPresets.all
 
     @Test fun totalsMatchSumOfSegments() {
@@ -25,10 +27,29 @@ class DaySummaryTest {
         assertEquals(alone / 2, two, 1e-9)
     }
 
-    @Test fun mockDayHasOneGapAndIsInvalid() {
+    @Test fun gapWithoutPositionInfoIsNoData() {
         val s = DayValidation.summarize(segments, presets)
         assertEquals(1, s.issues.count { it is DayIssue.Gap })
         assertTrue(!s.isValid)
+    }
+
+    @Test fun gapInTheSamePlaceIsStationaryAndDoesNotBlockValidation() {
+        // in the mock data the phone is at the same place before and after the 09:00-17:30 gap
+        val s = DayValidation.summarize(segments, presets, points)
+        assertEquals(0, s.issues.count { it is DayIssue.Gap })
+    }
+
+    @Test fun gapWithMovementIsStillNoData() {
+        val a = segments[0]
+        val farPoints = points.filter { it.timestampMillis <= a.endMillis } +
+            points.filter { it.timestampMillis >= segments[1].endMillis }
+        // gap between segment 0 and 1 is not a gap here; build one explicitly
+        val shifted = listOf(a, segments[1].copy(startMillis = a.endMillis + 20 * 60_000L))
+        assertTrue(!DayValidation.isStationary(farPoints, a.endMillis, shifted[1].startMillis))
+    }
+
+    @Test fun noPointsAroundTheGapMeansNoData() {
+        assertTrue(!DayValidation.isStationary(emptyList(), 0L, 1000L))
     }
 
     @Test fun contiguousDayWithDistancesIsValid() {

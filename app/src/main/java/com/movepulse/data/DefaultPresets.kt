@@ -11,6 +11,7 @@ object DefaultPresets {
     const val DIESEL_TRAIN = "diesel_train"
     const val BIKE = "bike"
     const val WALK = "walk"
+    const val RUNNING = "running"
     const val PLANE = "plane"
 
     val all = listOf(
@@ -20,6 +21,7 @@ object DefaultPresets {
         TransportPreset(DIESEL_TRAIN, "Diesel train", 80.0, perVehicle = false, usesPassengers = false, typicalSpeedKmh = 70.0),
         TransportPreset(BIKE, "Bike", 0.0, perVehicle = false, usesPassengers = false, typicalSpeedKmh = 18.0),
         TransportPreset(WALK, "Walking", 0.0, perVehicle = false, usesPassengers = false, typicalSpeedKmh = 5.0),
+        TransportPreset(RUNNING, "Running", 0.0, perVehicle = false, usesPassengers = false, typicalSpeedKmh = 10.0),
         TransportPreset(PLANE, "Plane", 150.0, perVehicle = false, usesPassengers = false, typicalSpeedKmh = 700.0),
     )
 }
