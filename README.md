@@ -169,4 +169,12 @@ Known limits: a car in dense traffic (max < 20 km/h) looks like running or cycli
 
 ### 6.4 Coarse position fixes
 
-The phone sometimes returns a coarse (network) fix with an accuracy of 200–600 m. It lands hundreds of metres from the real position and then jumps back at the next GPS fix, which looked like a 20–45 km/h trip while at the office (and broke the "stationary" test of the surrounding gap). Points with an accuracy above 100 m (`MAX_ACCURACY_M`) are now ignored for detection, distances and the stationary test; they stay stored. In the first two days 10 of 633 points were affected.
+The phone sometimes returns a coarse (network) fix with an accuracy of 200–600 m. It lands hundreds of metres from the real position and then jumps back at the next GPS fix, which looked like a 20–45 km/h trip while at the office (and broke the "stationary" test of the surrounding gap). Points with an accuracy of **100 m or more** (`MAX_ACCURACY_M`) are ignored for detection, distances and the stationary test; they stay stored. In the first two days 10 of 633 points had an accuracy above 100 m.
+
+Later, a second look at 963 points showed that **an accuracy of exactly 100 m is a placeholder** for a coarse fix, not a measurement: only 5 points had that value (no other value between 100 and 110 m) and all 5 were out-and-back spikes of 167–722 m (4 on 8 Dec, 1 on 9 Dec). One of them, 427 m from home while the phone was indoors, made a fake 4-minute "walk" at 18:36, so the limit became "100 m or more" instead of "more than 100 m".
+
+### 6.5 Long stops next to a trip
+
+The median smoothing averages each speed with its 4 neighbours. A single interval of several minutes without movement (the phone idle) next to a fast run could therefore be averaged with fast neighbours and labelled "fast", gluing the stop to the trip: on 9 Dec a car trip started 7 minutes (and 0.4 km of jump) too early, and on 8 Dec the car seemed to leave 9 minutes before it did. Now the start and the end of a fast run are **trimmed while the raw speed between two points is below 1.5 km/h**.
+
+Checked on the two recorded days with a copy of the algorithm: every car trip that was already right stayed identical, the shopping walk of 9 Dec stayed, the fake 18:36 walk disappeared, the 9 Dec car now starts at 18:47, and the first car of 8 Dec starts at 16:07 instead of 15:58. Options tried and rejected (accuracy limit of 50 m, smoothing that ignores long intervals, treating long still pairs as still in the smoothing, a general spike filter, a minimum number of pairs for a walk) are listed in the artifact. Unit tests `SpikeAndLongStopTest` reproduce both situations with synthetic points.

@@ -66,8 +66,9 @@ fun MethodScreen(onDismiss: () -> Unit) {
                 )
 
                 H("The steps")
-                Step("1. Keep reliable points", "Points with a reported accuracy worse than ${n(MAX_ACCURACY_M.toDouble())} m are ignored. " +
-                    "The phone sometimes returns a coarse network position hundreds of metres away, which would look like a fast trip.")
+                Step("1. Keep reliable points", "Points with a reported accuracy of ${n(MAX_ACCURACY_M.toDouble())} m or worse are ignored. " +
+                    "The phone sometimes returns a coarse network position hundreds of metres away, which would look like a fast trip. " +
+                    "An accuracy of exactly ${n(MAX_ACCURACY_M.toDouble())} m is a placeholder for such positions (on the first two days all five points with that value were spikes), so it is excluded too.")
                 Step("2. Speed between points", "Distance between two consecutive points divided by the time between them. " +
                     "If two points are more than ${th.maxPointGapMs / 60_000} min apart, nothing was recorded in between (a recording gap): no speed, and a trip never spans it.")
                 Step("3. Smoothing", "Each speed is replaced by the median of ${th.smoothing} neighbouring speeds, which removes isolated GPS spikes.")
@@ -75,15 +76,18 @@ fun MethodScreen(onDismiss: () -> Unit) {
                 Step("5. Runs of movement", "Consecutive intervals of the same class form a run. A burst of slow movement shorter than a minute is GPS jitter and is dropped.")
                 Step("6. What does not split a trip", "A pause of up to ${th.mergeStopMs / 60_000} min between two runs of the same class (traffic light, quick errand). " +
                     "A crawl (slow) of up to ${th.mergeStopMs / 60_000} min between two fast runs (traffic jam). A longer pause, a mode change or a recording gap splits.")
-                Step("7. Filters", "A segment must last at least ${th.minSegmentMs / 60_000} min and ${n(th.minSegmentKm * 1000)} m, and its positions must spread over at least " +
+                Step("7. Trim the ends of fast runs", "The smoothing can label a long stop next to a fast run as fast. " +
+                    "The start and the end of a fast run are trimmed while the raw speed between two points is below ${n(th.stillKmh)} km/h, " +
+                    "so a stop of several minutes before or after a drive is not counted as part of it.")
+                Step("8. Filters", "A segment must last at least ${th.minSegmentMs / 60_000} min and ${n(th.minSegmentKm * 1000)} m, and its positions must spread over at least " +
                     "${n(th.minExtentM)} m (the largest distance between two of its points: a loop counts, wandering inside a house or a shop does not). " +
                     "A walk must also average at least ${n(th.walkMinMeanKmh)} km/h.")
-                Step("8. Mode", "Slow runs are Walking. For fast runs the app looks at the speeds while moving (median, 90th percentile “p90”, maximum):")
+                Step("9. Mode", "Slow runs are Walking. For fast runs the app looks at the speeds while moving (median, 90th percentile “p90”, maximum):")
                 Rule("Car", "max above ${n(th.carMaxKmh)} km/h, or median above ${n(th.carMedianKmh)} km/h")
                 Rule("Running", "median below ${n(th.runMedianMaxKmh)}, p90 ≤ ${n(th.runP90MaxKmh)}, max ≤ ${n(th.runMaxKmh)} km/h")
                 Rule("Bike", "median ≥ ${n(th.bikeMedianMinKmh)} and p90 ≤ ${n(th.bikeP90MaxKmh)} km/h")
                 Rule("Otherwise", "Car")
-                Step("9. Distance", "The sum of the distances between the segment's points.")
+                Step("10. Distance", "The sum of the distances between the segment's points.")
 
                 H("Gaps between segments")
                 Body("If the phone was in the same place before and after a gap (less than 150 m apart) the gap is shown as “Stationary” " +

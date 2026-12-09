@@ -28,12 +28,16 @@ data class Thresholds(
  * Proposes a first segmentation of a day from raw GPS points: periods of movement, each classified as
  * walking, running, cycling or car from statistics of its smoothed speeds. The user then adjusts everything by hand.
  */
-/** Maximum reported accuracy (metres) for a point to be trusted. Coarse network fixes (200–600 m) jump around while stationary. */
+/**
+ * Reported accuracy (metres) from which a point is not trusted. Coarse network fixes (200–600 m) jump around while
+ * stationary, and an accuracy of exactly 100 m turned out to be a placeholder for such fixes: in the first two days
+ * all 5 points with exactly 100 m were out-and-back spikes of 167–722 m. So 100 m itself is excluded.
+ */
 const val MAX_ACCURACY_M = 100f
 
-/** Drops imprecise points. Points without accuracy information are kept. */
+/** Drops imprecise points (accuracy of [maxAccuracyM] or worse). Points without accuracy information are kept. */
 fun usablePoints(points: List<LocationPoint>, maxAccuracyM: Float = MAX_ACCURACY_M): List<LocationPoint> =
-    points.filter { (it.accuracyMeters ?: 0f) <= maxAccuracyM }
+    points.filter { (it.accuracyMeters ?: 0f) < maxAccuracyM }
 
 object AutoSegmenter {
     private enum class Cls { SLOW, FAST }
@@ -104,7 +108,7 @@ object AutoSegmenter {
         }
 
         // Runs of movement: (class, first pair, last pair)
-        data class Run(val cls: Cls, val from: Int, var to: Int)
+        data class Run(val cls: Cls, var from: Int, var to: Int)
         val runs = mutableListOf<Run>()
         var i = 0
         while (i < classes.size) {
@@ -145,6 +149,14 @@ object AutoSegmenter {
             val stopMs = if (prev != null) pts[r.from].timestampMillis - pts[prev.to + 1].timestampMillis else Long.MAX_VALUE
             if (prev != null && prev.cls == r.cls && onlyStill && stopMs <= th.mergeStopMs) prev.to = r.to
             else merged += r.copy()
+        }
+
+        // The smoothing can label a long stop next to a fast run as "fast" (it is averaged with the fast neighbours).
+        // Trim the ends of a fast run while the raw speed between two points is below the still threshold.
+        for (r in merged) {
+            if (r.cls != Cls.FAST) continue
+            while (r.from < r.to && (speeds[r.from] ?: Double.MAX_VALUE) < th.stillKmh) r.from++
+            while (r.to > r.from && (speeds[r.to] ?: Double.MAX_VALUE) < th.stillKmh) r.to--
         }
 
         val result = mutableListOf<TripSegment>()

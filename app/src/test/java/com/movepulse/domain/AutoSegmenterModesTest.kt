@@ -159,3 +159,45 @@ class TrafficJamTest {
         assertEquals(listOf(MY_CAR, MY_CAR), modes(t).filter { it == MY_CAR })
     }
 }
+
+/** Regression tests built from two real situations, reproduced with synthetic points (no real trips in the repo). */
+class SpikeAndLongStopTest {
+    private fun segs(points: List<com.movepulse.data.LocationPoint>) =
+        AutoSegmenter.segment(usablePoints(points), "2026-01-15")
+
+    @Test fun anAccuracyOfExactly100mIsNotTrusted() {
+        val p = SyntheticTrack().still(1.0).build().first()
+        assertEquals(1, usablePoints(listOf(p.copy(accuracyMeters = 99f))).size)
+        assertEquals(0, usablePoints(listOf(p.copy(accuracyMeters = 100f))).size)
+        assertEquals(1, usablePoints(listOf(p.copy(accuracyMeters = null))).size)
+    }
+
+    @Test fun aSpikeReportedAt100mWhileAtHomeDoesNotMakeAWalk() {
+        // At home: few points, one of them 380 m away reported at exactly ±100 m, then back (the 18:36 case).
+        val t = SyntheticTrack("18:35").still(1.0, 6.0)
+        val home = t.points.last()
+        val spike = home.copy(timestampMillis = home.timestampMillis + 231_000, latitude = home.latitude + 380.0 / 111_190.0, accuracyMeters = 100f)
+        val back = home.copy(timestampMillis = spike.timestampMillis + 17_000, accuracyMeters = 25f)
+        assertTrue(segs(t.points + spike + back).isEmpty())
+    }
+
+    @Test fun aLongStopBeforeTheCarIsNotPartOfTheTrip() {
+        // One point, 7 minutes without any, then a drive (the 18:40 / 18:47 case).
+        val t = SyntheticTrack("18:40").still(0.0, 5.0).gap(7.0)
+        val driveStart = t.tMillis
+        t.move(8.0, 0.0, 5.0) { s -> 42 + 12 * sin(s / 30) }.still(1.0, 5.0)
+        val s = segs(t.build())
+        assertEquals(listOf(MY_CAR), s.map { it.presetId })
+        assertTrue("trip must start with the drive, not the stop", s.first().startMillis >= driveStart - 60_000)
+    }
+
+    @Test fun aLongStopAfterTheCarIsNotPartOfTheTrip() {
+        val t = SyntheticTrack("18:40").move(8.0, 0.0, 5.0) { s -> 42 + 12 * sin(s / 30) }
+        val last = t.points.last()
+        // 7 minutes later the phone is still at the same place (a single point, as when it stays idle).
+        val later = last.copy(timestampMillis = last.timestampMillis + 7 * 60_000L, accuracyMeters = 5f)
+        val s = segs(t.points + later)
+        assertEquals(listOf(MY_CAR), s.map { it.presetId })
+        assertTrue("trip must end with the drive, not the stop", s.last().endMillis <= last.timestampMillis + 60_000)
+    }
+}
