@@ -43,6 +43,11 @@ private val MEDIUM = Color(0xFFE0A21B)
 private val BAD = Color(0xFFD32F2F)
 private val hm = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault())
 
+/** Draws text without width constraints: drawText(measurer, ...) crashes when the text starts near or beyond the right edge. */
+private fun DrawScope.txt(m: TextMeasurer, text: String, at: Offset, style: TextStyle) {
+    drawText(m.measure(text, style, softWrap = false), topLeft = at)
+}
+
 private fun accuracyColor(a: Float?) = when {
     a == null || a <= 50f -> GOOD
     a < MAX_ACCURACY_M -> MEDIUM
@@ -76,7 +81,7 @@ fun DebugCharts(vm: DayViewModel) {
             segmentBands(vm, ::x, top, h)
             for (v in listOf(0.0, 20.0, 40.0, 60.0)) {
                 drawLine(Color.Gray.copy(alpha = 0.25f), Offset(0f, y(v)), Offset(size.width, y(v)))
-                drawText(measurer, "${v.toInt()}", Offset(2.dp.toPx(), y(v) - 10.dp.toPx()), label)
+                txt(measurer, "${v.toInt()}", Offset(2.dp.toPx(), y(v) - 10.dp.toPx()), label)
             }
             val dash = PathEffect.dashPathEffect(floatArrayOf(8f, 8f))
             for (v in listOf(th.stillKmh, th.walkMaxKmh)) drawLine(Color.Gray, Offset(0f, y(v)), Offset(size.width, y(v)), 1f, pathEffect = dash)
@@ -92,7 +97,7 @@ fun DebugCharts(vm: DayViewModel) {
             }
             drawPath(path, line, style = Stroke(2.dp.toPx()))
             hourTicks(vm, measurer, label, ::x)
-            drawText(measurer, "km/h · dots: raw speed · line: smoothed (used)", Offset(34.dp.toPx(), 0f), label)
+            txt(measurer, "km/h · dots: raw speed · line: smoothed (used)", Offset(34.dp.toPx(), 0f), label)
         }
         Canvas(gestures.height(52.dp)) {
             val ppm = size.width / vm.visibleMin
@@ -101,9 +106,9 @@ fun DebugCharts(vm: DayViewModel) {
             fun y(a: Double) = top + h - (a.coerceIn(0.0, ACC_MAX_M) / ACC_MAX_M * h).toFloat()
             segmentBands(vm, ::x, top, h)
             drawLine(BAD, Offset(0f, y(MAX_ACCURACY_M.toDouble())), Offset(size.width, y(MAX_ACCURACY_M.toDouble())), 1f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f)))
-            drawText(measurer, "${MAX_ACCURACY_M.toInt()} m: ignored from here", Offset(2.dp.toPx(), y(MAX_ACCURACY_M.toDouble()) + 1.dp.toPx()), label.copy(color = BAD))
+            txt(measurer, "${MAX_ACCURACY_M.toInt()} m: ignored from here", Offset(2.dp.toPx(), y(MAX_ACCURACY_M.toDouble()) + 1.dp.toPx()), label.copy(color = BAD))
             raw.forEach { p -> p.accuracyMeters?.let { drawCircle(accuracyColor(it), 2.2.dp.toPx(), Offset(x(p.timestampMillis), y(it.toDouble()))) } }
-            drawText(measurer, "accuracy (m)", Offset(2.dp.toPx(), 0f), label)
+            txt(measurer, "accuracy (m)", Offset(2.dp.toPx(), 0f), label)
         }
     }
 }
@@ -120,7 +125,7 @@ private fun DrawScope.hourTicks(vm: DayViewModel, m: TextMeasurer, style: TextSt
     val last = Math.floor((vm.viewStartMin + vm.visibleMin) / 60.0).toInt()
     for (hour in first..last) {
         val t = vm.millisOfMinute(hour * 60f)
-        drawText(m, "%02d:00".format(hour), Offset(x(t) + 2.dp.toPx(), size.height - 12.dp.toPx()), style)
+        txt(m, "%02d:00".format(hour), Offset(x(t) + 2.dp.toPx(), size.height - 12.dp.toPx()), style)
     }
 }
 
@@ -137,7 +142,7 @@ fun PositionCloud(vm: DayViewModel, modifier: Modifier) {
     val shown = vm.rawPoints.filter { it.timestampMillis in from..to }.sortedBy { it.timestampMillis }
     Canvas(modifier) {
         val title = "positions ${hm.format(Instant.ofEpochMilli(from))}–${hm.format(Instant.ofEpochMilli(to))} · ${shown.size} pts"
-        drawText(measurer, title, Offset(0f, 0f), label)
+        txt(measurer, title, Offset(0f, 0f), label)
         if (shown.size < 2) return@Canvas
         val lat0 = shown.first().latitude; val lon0 = shown.first().longitude
         val k = 111_190.0
@@ -161,6 +166,6 @@ fun PositionCloud(vm: DayViewModel, modifier: Modifier) {
             if ((a ?: 0f) >= MAX_ACCURACY_M) drawCircle(BAD, 6.dp.toPx(), px(i), style = Stroke(1.5.dp.toPx()))
         }
         val m = span.toInt()
-        drawText(measurer, "window ≈ $m m wide · green ≤50 m · amber <100 m · red ring ignored", Offset(0f, size.height - 12.dp.toPx()), label)
+        txt(measurer, "window ≈ $m m wide · green ≤50 m · amber <100 m · red ring ignored", Offset(0f, size.height - 12.dp.toPx()), label)
     }
 }
