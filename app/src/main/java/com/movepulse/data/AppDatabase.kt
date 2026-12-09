@@ -30,12 +30,19 @@ interface PointDao {
 
     @Query("DELETE FROM location_point WHERE timestampMillis >= :from AND timestampMillis < :to")
     suspend fun deleteBetween(from: Long, to: Long)
+
+    /** Local dates (`yyyy-MM-dd`) that have at least one recorded point. */
+    @Query("SELECT DISTINCT date(timestampMillis / 1000, 'unixepoch', 'localtime') FROM location_point")
+    suspend fun days(): List<String>
 }
 
 @Dao
 interface DayDao {
     @Query("SELECT * FROM day_record WHERE date = :date")
     suspend fun get(date: String): DayRecord?
+
+    @Query("SELECT * FROM day_record")
+    suspend fun all(): List<DayRecord>
 
     // @Upsert updates in place: REPLACE would delete the row and cascade-delete its segments.
     @Upsert
@@ -55,6 +62,9 @@ interface SettingsDao {
 abstract class SegmentDao {
     @Query("SELECT * FROM trip_segment WHERE dayDate = :date ORDER BY startMillis")
     abstract suspend fun forDay(date: String): List<TripSegment>
+
+    @Query("SELECT * FROM trip_segment ORDER BY startMillis")
+    abstract suspend fun all(): List<TripSegment>
 
     @Query("DELETE FROM trip_segment WHERE dayDate = :date")
     abstract suspend fun deleteDay(date: String)

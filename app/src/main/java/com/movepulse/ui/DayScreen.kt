@@ -100,6 +100,7 @@ fun DayScreen(vm: DayViewModel) {
     if (!vm.loaded) return
     var showAdd by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
+    var showDays by remember { mutableStateOf(false) }
     var addPrefill by remember { mutableStateOf<Pair<Long, Long>?>(null) }
 
     val activity = LocalContext.current as? Activity
@@ -115,7 +116,7 @@ fun DayScreen(vm: DayViewModel) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Day ${vm.date}") },
+                title = { Text("MovePulse") },
                 actions = {
                     TextButton(onClick = { addPrefill = null; showAdd = true }) { Text("Add") }
                     TextButton(onClick = {
@@ -126,14 +127,18 @@ fun DayScreen(vm: DayViewModel) {
             )
         },
     ) { padding ->
-        Box(Modifier.padding(padding)) {
-            when (vm.mode) {
-                ViewMode.LIST -> ListView(vm, onAddGap = { st, en -> addPrefill = st to en; showAdd = true })
-                ViewMode.TIMELINE -> TimelineView(vm, onSelect = { vm.selectedId = it })
+        Column(Modifier.padding(padding)) {
+            DayNavigator(vm) { showDays = true }
+            Box(Modifier.weight(1f)) {
+                when (vm.mode) {
+                    ViewMode.LIST -> ListView(vm, onAddGap = { st, en -> addPrefill = st to en; showAdd = true })
+                    ViewMode.TIMELINE -> TimelineView(vm, onSelect = { vm.selectedId = it })
+                }
             }
         }
     }
     vm.selectedId?.let { SegmentSheet(vm, it) { vm.selectedId = null } }
+    if (showDays) DayListDialog(vm) { showDays = false }
     if (showSettings) SettingsDialog(vm) { showSettings = false }
     if (showAdd) AddSegmentDialog(vm, addPrefill) { showAdd = false }
 }

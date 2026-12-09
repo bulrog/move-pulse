@@ -22,6 +22,9 @@ import com.movepulse.domain.AutoSegmenter
 import com.movepulse.domain.usablePoints
 import com.movepulse.domain.fillFreeTime
 import com.movepulse.reminder.ReminderScheduler
+import androidx.compose.runtime.snapshots.Snapshot
+import com.movepulse.domain.DayHistory
+import com.movepulse.domain.DayListItem
 import com.movepulse.domain.DaySummary
 import com.movepulse.domain.DayValidation
 import com.movepulse.domain.SegmentOps
@@ -32,13 +35,15 @@ import kotlin.math.floor
 enum class ViewMode { LIST, TIMELINE }
 
 class DayViewModel(application: Application) : AndroidViewModel(application) {
-    val date: LocalDate = LocalDate.now()
+    /** The day being shown. Changed with [selectDate]. */
+    var date by mutableStateOf(LocalDate.now())
+        private set
     val presets = DefaultPresets.all
     private val db = AppDatabase.get(application)
-    private val dateKey = date.toString()
+    private val dateKey get() = date.toString()
     private var points: List<LocationPoint> = emptyList()
     private var nextId = 1000L
-    private val dayStartMillis = MockData.epochMillis(date, "00:00")
+    private val dayStartMillis get() = MockData.epochMillis(date, "00:00")
 
     var segments by mutableStateOf<List<TripSegment>>(emptyList())
         private set
@@ -77,26 +82,66 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
     init {
         viewModelScope.launch {
             db.presetDao().insertAll(presets)
-            val dayEnd = dayStartMillis + 24 * 60 * SegmentOps.MINUTE
-            val record = db.dayDao().get(dateKey) ?: DayRecord(dateKey).also { db.dayDao().upsert(it) }
-            points = usablePoints(db.pointDao().between(dayStartMillis, dayEnd))
-            segments = db.segmentDao().forDay(dateKey)
-            nextId = maxOf(nextId, (segments.maxOfOrNull { it.id } ?: 0L) + 1)
-            if (record.validated) validatedSnapshot = segments
+            loadDay(date)
             val st = db.settingsDao().get() ?: AppSettings().also { db.settingsDao().save(it) }
             reminderHour = st.reminderHour
             reminderMinute = st.reminderMinute
             ReminderScheduler.schedule(getApplication(), st.reminderHour, st.reminderMinute)
-            fitViewport()
             loaded = true
 
-            // Write-through: persist every change of the segments or of the validation.
-            snapshotFlow { segments to validatedSnapshot }.drop(1).collect { (segs, validated) ->
-                db.segmentDao().replaceDay(dateKey, segs)
-                db.dayDao().upsert(
-                    DayRecord(dateKey, validated == segs, if (validated == segs) System.currentTimeMillis() else null),
-                )
+            // Write-through: persist every change of the segments or of the validation of the shown day.
+            // Switching day is not an edit: it is skipped here (the previous day is saved by selectDate).
+            var shownDate = date
+            snapshotFlow { Triple(date, segments, validatedSnapshot) }.drop(1).collect { (d, segs, validated) ->
+                if (d != shownDate) { shownDate = d; return@collect }
+                save(d.toString(), segs, validated)
             }
+        }
+    }
+
+    private suspend fun save(key: String, segs: List<TripSegment>, validated: List<TripSegment>?) {
+        db.dayDao().upsert(DayRecord(key, validated == segs, if (validated == segs) System.currentTimeMillis() else null))
+        db.segmentDao().replaceDay(key, segs)
+    }
+
+    /** Loads a day from the database and shows it. */
+    private suspend fun loadDay(d: LocalDate) {
+        val key = d.toString()
+        val start = MockData.epochMillis(d, "00:00")
+        val record = db.dayDao().get(key) ?: DayRecord(key).also { db.dayDao().upsert(it) }
+        val pts = usablePoints(db.pointDao().between(start, start + 24 * 60 * SegmentOps.MINUTE))
+        val segs = db.segmentDao().forDay(key)
+        points = pts
+        nextId = maxOf(nextId, (segs.maxOfOrNull { it.id } ?: 0L) + 1)
+        // One atomic change, so that the write-through never sees a new date with the old segments.
+        Snapshot.withMutableSnapshot {
+            date = d
+            segments = segs
+            validatedSnapshot = if (record.validated) segs else null
+            selectedId = null
+        }
+        fitViewport()
+    }
+
+    /** Saves the shown day, then shows [target] (not in the future). */
+    fun selectDate(target: LocalDate) {
+        if (target == date || target.isAfter(LocalDate.now())) return
+        viewModelScope.launch {
+            save(dateKey, segments, validatedSnapshot)
+            loadDay(target)
+        }
+    }
+
+    /** Days that have data, for the day list. */
+    var history by mutableStateOf<List<DayListItem>>(emptyList())
+        private set
+
+    fun refreshHistory() {
+        viewModelScope.launch {
+            save(dateKey, segments, validatedSnapshot)
+            history = DayHistory.build(
+                db.segmentDao().all(), db.dayDao().all(), db.pointDao().days(), presets, LocalDate.now(),
+            )
         }
     }
 
@@ -148,7 +193,7 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun fitViewport() {
-        if (segments.isEmpty()) return
+        if (segments.isEmpty()) { viewStartMin = 0f; visibleMin = 1440f; return }
         val first = floor(minuteOfDay(segments.first().startMillis) / 60f - 1f).coerceAtLeast(0f) * 60f
         val last = ceil(minuteOfDay(segments.last().endMillis) / 60f + 1f).coerceAtMost(24f) * 60f
         viewStartMin = first

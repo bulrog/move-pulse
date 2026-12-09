@@ -102,8 +102,15 @@ Status legend: ✅ done · 🚧 in progress · ⬜ not started
      - ⬜ a car trip in dense traffic (slow, stop-and-go), to check it is not taken for running or cycling
      - ⬜ a day with long stationary periods (office, home) to check the *stationary* gaps
    - ⚠️ Battery use not measured yet.
-5. ⬜ **Step 5 — Summary, preset editing and export**
-   - Add history and summaries (km and CO₂), editing of presets / CO₂ factors, and data export (JSON / CSV).
+5. 🟡 **Step 5 — History, summaries, preset editing and export** (split into small deliverables)
+   - 🟡 **5a. Browse the days** (needed to compare detection over several days of real outings):
+     - ✅ `‹ Previous` / `Next ›` buttons above the day (never beyond today); the day shown is saved before switching.
+     - ✅ Tap the date to open the **list of days** that have segments or GPS points (newest first): segments, km, CO₂, validated ✓, or "GPS points only, not analysed yet".
+     - ✅ "Detect trips" / "Re-detect from GPS" / "Reset today" apply to the **day shown** (a day recorded but never opened can be analysed afterwards).
+     - ⬜ Check on the phone (unit tests cover the day list; the screens still have to be tried on the device).
+   - ⬜ **5b. Summaries**: week and month totals (km and CO₂ per mode), and the share of trips done on foot / by bike instead of by car, which is the point of the app (modal shift).
+   - ⬜ **5c. Preset editing**: change the CO₂ factor, the typical speed and the name of a preset; add or hide presets (a changed factor only affects new computations; segments keep their preset id).
+   - ⬜ **5d. Export** (JSON / CSV) of segments and day summaries through the Android share sheet, without coordinates unless the user asks for them.
 6. ⬜ **Step 6 — Reliable background recording**
    - Today the tracking service survives a swipe from the recent-apps list, but it is **not restarted after a phone reboot** (only the reminder is), and there is no way to check from the app that it is recording.
    - ⬜ Persist the "tracking enabled" setting and restart the location service automatically at boot.
