@@ -36,6 +36,7 @@ fun SettingsDialog(vm: DayViewModel, onDismiss: () -> Unit) {
     var message by remember { mutableStateOf<String?>(null) }
     var confirmReset by remember { mutableStateOf(false) }
     var confirmRedetect by remember { mutableStateOf(false) }
+    var showMethod by remember { mutableStateOf(false) }
 
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
         if (granted[Manifest.permission.ACCESS_FINE_LOCATION] == true) {
@@ -76,6 +77,7 @@ fun SettingsDialog(vm: DayViewModel, onDismiss: () -> Unit) {
                     onClick = { vm.recomputeFromGps { n -> message = if (n > 0) "$n segment(s) added from GPS." else "No new trip found in the free time." } },
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Detect trips from GPS") }
+                OutlinedButton(onClick = { showMethod = true }, modifier = Modifier.fillMaxWidth()) { Text("How detection works") }
                 OutlinedButton(onClick = { confirmRedetect = true }, modifier = Modifier.fillMaxWidth()) { Text("Re-detect from GPS") }
                 OutlinedButton(onClick = { confirmReset = true }, modifier = Modifier.fillMaxWidth()) { Text("Reset today") }
                 message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
@@ -83,6 +85,8 @@ fun SettingsDialog(vm: DayViewModel, onDismiss: () -> Unit) {
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
     )
+
+    if (showMethod) MethodScreen { showMethod = false }
 
     if (confirmRedetect) AlertDialog(
         onDismissRequest = { confirmRedetect = false },

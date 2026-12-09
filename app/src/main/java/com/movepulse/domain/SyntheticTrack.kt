@@ -10,7 +10,8 @@ import kotlin.math.sin
 
 /**
  * Builds deterministic synthetic GPS recordings (one point every 30 s by default) with GPS noise,
- * so the detection rules can be tested without real data. Positions are in metres from an origin.
+ * so the detection rules can be tested without real data, and so the in-app "How detection works" examples
+ * are produced by the real detector. Positions are in metres from an origin.
  */
 class SyntheticTrack(startTime: String = "09:00", seed: Long = 42, private val stepS: Int = 30) {
     private val rng = Random(seed)

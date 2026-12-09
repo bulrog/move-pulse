@@ -101,6 +101,8 @@ Status legend: ✅ done · 🚧 in progress · ⬜ not started
      - ⬜ a bike ride, including stops at traffic lights
      - ⬜ a car trip in dense traffic (slow, stop-and-go), to check it is not taken for running or cycling
      - ⬜ a day with long stationary periods (office, home) to check the *stationary* gaps
+   - ✅ **Detection documented in the app** (transparency for anyone using it, and a reference for debugging without the conversation or the artifacts): ⚙ → *How detection works* lists the steps and the current thresholds (read from the code, so the page cannot go stale) and shows worked examples with charts (walk with a stop, wandering at home, coarse position fix, jog, car in a traffic jam). The examples use synthetic points but are run through the real detector, and unit tests (`MethodExamplesTest`) keep their outcomes true.
+     - ⬜ Add examples from real outings (cycling, a walk) once recorded, and a chart for a real day (times and speeds only, no coordinates).
    - ⚠️ Battery use not measured yet.
 5. 🟡 **Step 5 — History, summaries, preset editing and export** (split into small deliverables)
    - ✅ **5a. Browse the days** (needed to compare detection over several days of real outings):
@@ -111,6 +113,7 @@ Status legend: ✅ done · 🚧 in progress · ⬜ not started
    - ⬜ **5b. Summaries**: week and month totals (km and CO₂ per mode), and the share of trips done on foot / by bike instead of by car, which is the point of the app (modal shift).
    - ⬜ **5c. Preset editing**: change the CO₂ factor, the typical speed and the name of a preset; add or hide presets (a changed factor only affects new computations; segments keep their preset id).
    - ⬜ **5d. Export** (JSON / CSV) of segments and day summaries through the Android share sheet, without coordinates unless the user asks for them.
+   - ⬜ **5e. Rethink "Validate day"** (to review before building on it): today it only marks the day as confirmed (✓ in the list of days) and is cleared by any edit; nothing depends on it. To decide: should it lock the day, and should summaries (5b) and export (5d) count only validated days, or all days with a mention for the others?
 6. ⬜ **Step 6 — Reliable background recording**
    - Today the tracking service survives a swipe from the recent-apps list, but it is **not restarted after a phone reboot** (only the reminder is), and there is no way to check from the app that it is recording.
    - ⬜ Persist the "tracking enabled" setting and restart the location service automatically at boot.

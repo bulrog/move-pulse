@@ -59,24 +59,41 @@ object AutoSegmenter {
         return best * 1000
     }
 
+    /** Speed (km/h) between each pair of consecutive points; null when the pair is a recording gap. */
+    private fun pairSpeeds(pts: List<LocationPoint>, th: Thresholds): List<Double?> = pts.zipWithNext { a, b ->
+        val dt = b.timestampMillis - a.timestampMillis
+        if (dt <= 0 || dt > th.maxPointGapMs) null
+        else Calculations.haversineKm(a.latitude, a.longitude, b.latitude, b.longitude) / (dt / 3_600_000.0)
+    }
+
+    /** Median of the neighbouring speeds: removes isolated GPS spikes. */
+    private fun smooth(speeds: List<Double?>, th: Thresholds): List<Double?> = speeds.indices.map { i ->
+        if (speeds[i] == null) null
+        else {
+            val window = (i - th.smoothing / 2..i + th.smoothing / 2).mapNotNull { speeds.getOrNull(it) }.sorted()
+            window[window.size / 2]
+        }
+    }
+
+    /** One interval between two points: its end time, raw speed and smoothed speed (null = recording gap). */
+    data class SpeedSample(val timeMillis: Long, val rawKmh: Double?, val smoothedKmh: Double?)
+
+    /** The speeds the detector works on, for display (charts in the in-app documentation). */
+    fun speedProfile(points: List<LocationPoint>, th: Thresholds = Thresholds()): List<SpeedSample> {
+        val pts = points.sortedBy { it.timestampMillis }
+        val raw = pairSpeeds(pts, th)
+        val sm = smooth(raw, th)
+        return raw.indices.map { SpeedSample(pts[it + 1].timestampMillis, raw[it], sm[it]) }
+    }
+
     /** Segments (with id 0 and manual = false) for the day [dayDate]. */
     fun segment(points: List<LocationPoint>, dayDate: String, th: Thresholds = Thresholds()): List<TripSegment> {
         val pts = points.sortedBy { it.timestampMillis }
         if (pts.size < 2) return emptyList()
 
         // One entry per consecutive pair of points; null speed = recording gap.
-        val speeds = pts.zipWithNext { a, b ->
-            val dt = b.timestampMillis - a.timestampMillis
-            if (dt <= 0 || dt > th.maxPointGapMs) null
-            else Calculations.haversineKm(a.latitude, a.longitude, b.latitude, b.longitude) / (dt / 3_600_000.0)
-        }
-        val smoothed = speeds.indices.map { i ->
-            if (speeds[i] == null) null
-            else {
-                val window = (i - th.smoothing / 2..i + th.smoothing / 2).mapNotNull { speeds.getOrNull(it) }.sorted()
-                window[window.size / 2]
-            }
-        }
+        val speeds = pairSpeeds(pts, th)
+        val smoothed = smooth(speeds, th)
         // null = gap, STILL = null class marker below
         val classes: List<Cls?> = smoothed.map { v ->
             when {
