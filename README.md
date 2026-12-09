@@ -92,7 +92,10 @@ Status legend: ✅ done · 🚧 in progress · ⬜ not started
    - ✅ Automatic trip detection from GPS (`AutoSegmenter`: walking vs vehicle from smoothed speed) that only fills free time, so manual edits are kept (⚙ → *Detect trips from GPS*).
    - ✅ Daily reminder notification (default 20:30, configurable in ⚙, rescheduled after reboot); tapping it opens the app. It uses an inexact alarm, so it can arrive up to about an hour late.
    - ✅ The reminder notification was seen firing on a real phone.
-   - ⚠️ Not verified on a real trip yet: speed thresholds and battery use.
+   - ✅ First real trips recorded. Car detection works very well; walking detection is **too sensitive** (see section 6).
+   - ⬜ Fix walking detection (GPS drift while standing still is detected as walking).
+   - ⬜ Show stationary periods as *stationary* instead of *no data*, so they no longer block day validation (see section 6).
+   - ⚠️ Battery use not measured yet.
 5. ⬜ **Step 5 — Summary, preset editing and export**
    - Add history and summaries (km and CO₂), editing of presets / CO₂ factors, and data export (JSON / CSV).
 6. ⬜ **Step 6 — Reliable background recording**
@@ -107,3 +110,27 @@ Status legend: ✅ done · 🚧 in progress · ⬜ not started
      - **While recording**: notify immediately if the phone's location is switched off.
      - The 20:30 reminder can mention how long tracking was off today.
    - ⬜ Tune the detection thresholds and battery use after real-trip feedback.
+
+---
+
+## 6. Field notes from real trips
+
+Observations from the first days of real recording (data read from the phone's database; only times and speeds are shown here).
+
+### 6.1 Gaps without points are mostly stationary time
+
+The location service only stores a point when the phone has moved by at least **10 m** (at most one point every 15–30 s). When the phone stays on a desk, no point is recorded at all. Over the first ~21 hours, 16 gaps longer than 10 minutes added up to about 1 065 minutes, and in about **849 of them (80 %)** the position before and after the gap was within 100 m, i.e. the phone had not really moved. A few gaps (e.g. ~380 m moved over 16–60 min with no point) can also come from Android's power saving delaying updates when the phone is idle with the screen off.
+
+Consequence: the day view currently shows every gap as **"No data"** and the validation refuses to validate the day, although most of these gaps are simply time spent in one place.
+
+Planned: show a gap whose start and end positions are close as **stationary** (neutral, does not block validation), and keep **"no data"** for gaps where the position changed without points. Optionally record a low-frequency heartbeat point (every 5–10 min) so that "tracking was running" can be told apart from "tracking was off" (step 6).
+
+### 6.2 Walking detection is too sensitive (GPS drift)
+
+When the phone is stationary indoors the GPS position wanders by a few metres with poor accuracy (15–25 m). Those small jumps average ~2 km/h, just above the 1.5 km/h "still" threshold, so they are detected as short walking segments: 3 of the 5 walking segments in the sample were drift (path of 0.2–0.4 km but a net displacement of ~20 m). Car segments, in contrast, have a path length close to the straight-line distance.
+
+Example below (evening of the first test day): the two long green bands in the middle are drift, the blue bands are real car trips (their points are above the chart range and drawn in red).
+
+![Speed between consecutive GPS points, with the detected segments](docs/gps-speed-example.svg)
+
+Candidate rule (not applied yet): accept a walking segment only if its **net displacement** is at least ~100–150 m and its path length is not much larger than that displacement; also ignore steps shorter than the reported accuracy.
