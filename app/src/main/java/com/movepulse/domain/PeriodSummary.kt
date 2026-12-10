@@ -65,11 +65,13 @@ object PeriodSummaries {
         validatedDates: Set<String>,
         range: ClosedRange<LocalDate>?,
         history: List<PresetVersion> = emptyList(),
+        validatedOnly: Boolean = false,
     ): PeriodSummary {
         val byId = presets.associateBy { it.id }
         val car = byId.getValue(CAR_PRESET)
         val inRange = segments.filter { s ->
-            range == null || runCatching { LocalDate.parse(s.dayDate) }.getOrNull()?.let { it in range } == true
+            (!validatedOnly || s.dayDate in validatedDates) &&
+                (range == null || runCatching { LocalDate.parse(s.dayDate) }.getOrNull()?.let { it in range } == true)
         }
         val byMode = inRange.groupBy { it.presetId }.mapNotNull { (id, segs) ->
             val p = byId[id] ?: return@mapNotNull null

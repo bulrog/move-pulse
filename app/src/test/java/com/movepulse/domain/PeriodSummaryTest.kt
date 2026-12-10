@@ -77,4 +77,20 @@ class PeriodSummaryTest {
         assertEquals(600.0, s.co2Grams, 1e-9)
         assertTrue(s.shift.carCo2Grams == 120.0)
     }
+
+    @Test fun validatedOnlyKeepsTheValidatedDaysOnly() {
+        val segs = listOf(seg("2026-12-08", "walk", 2.0), seg("2026-12-09", "walk", 3.0), seg("2026-12-09", "my_car", 10.0))
+        val all = PeriodSummaries.build(segs, presets, setOf("2026-12-09"), null)
+        val only = PeriodSummaries.build(segs, presets, setOf("2026-12-09"), null, validatedOnly = true)
+        assertEquals(15.0, all.totalKm, 1e-9); assertEquals(2, all.days)
+        assertEquals(13.0, only.totalKm, 1e-9); assertEquals(1, only.days); assertEquals(1, only.validatedDays)
+        assertEquals(3.0, only.shift.km, 1e-9)
+        assertEquals(0, PeriodSummaries.build(segs, presets, emptySet(), null, validatedOnly = true).days)
+    }
+
+    @Test fun validatedOnlyStillRespectsThePeriod() {
+        val segs = listOf(seg("2026-12-01", "walk", 1.0), seg("2026-12-09", "walk", 3.0))
+        val r = PeriodSummaries.range(PeriodKind.WEEK, LocalDate.of(2026, 12, 9))
+        assertEquals(3.0, PeriodSummaries.build(segs, presets, setOf("2026-12-01", "2026-12-09"), r, validatedOnly = true).totalKm, 1e-9)
+    }
 }

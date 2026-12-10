@@ -14,6 +14,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -47,10 +48,11 @@ fun SummaryScreen(vm: DayViewModel, onDismiss: () -> Unit) {
     LaunchedEffect(Unit) { vm.refreshSummary() }
     var kind by remember { mutableStateOf(PeriodKind.WEEK) }
     var anchor by remember { mutableStateOf(LocalDate.now()) }
+    var validatedOnly by remember { mutableStateOf(false) }
     val today = LocalDate.now()
     val range = PeriodSummaries.range(kind, anchor)
-    val summary = remember(vm.allSegments, vm.allPresets, vm.versionHistory, vm.validatedDates, kind, anchor) {
-        PeriodSummaries.build(vm.allSegments, vm.allPresets, vm.validatedDates, range, vm.versionHistory)
+    val summary = remember(vm.allSegments, vm.allPresets, vm.versionHistory, vm.validatedDates, kind, anchor, validatedOnly) {
+        PeriodSummaries.build(vm.allSegments, vm.allPresets, vm.validatedDates, range, vm.versionHistory, validatedOnly)
     }
     fun step(d: Long) { anchor = if (kind == PeriodKind.WEEK) anchor.plusWeeks(d) else anchor.plusMonths(d) }
     val title = when (kind) {
@@ -79,11 +81,15 @@ fun SummaryScreen(vm: DayViewModel, onDismiss: () -> Unit) {
                     TextButton(onClick = { step(1) }, enabled = range!!.endInclusive.isBefore(today)) { Text("Next ›") }
                 } else Text(title, style = MaterialTheme.typography.titleMedium)
 
-                if (!vm.summaryLoaded) Text("Loading…") else if (summary.days == 0) Text("No trip recorded in this period.") else {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Validated days only")
+                    Switch(checked = validatedOnly, onCheckedChange = { validatedOnly = it })
+                }
+                if (!vm.summaryLoaded) Text("Loading…") else if (summary.days == 0) Text(if (validatedOnly) "No validated day in this period." else "No trip recorded in this period.") else {
                     ModalShiftCard(summary)
                     TotalsCard(summary)
                     Text(
-                        "${summary.days} day(s) with trips, ${summary.validatedDays} validated. All days are counted, validated or not.",
+                        "${summary.days} day(s) with trips" + (if (validatedOnly) ", all validated." else ", ${summary.validatedDays} validated; all days are counted."),
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
