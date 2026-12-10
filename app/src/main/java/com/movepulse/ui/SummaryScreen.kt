@@ -102,20 +102,20 @@ fun SummaryScreen(vm: DayViewModel, onDismiss: () -> Unit) {
 private fun ModalShiftCard(s: PeriodSummary) {
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Avoided by not taking the car", style = MaterialTheme.typography.titleMedium)
+            Text("Avoided by not taking a combustion car", style = MaterialTheme.typography.titleMedium)
             if (s.shift.km <= 0.0) {
-                Text("No trip counts as replacing the car in this period. Walking and bike count by default; open a run or train trip to turn on “Count in modal shift”.")
+                Text("No trip counts as replacing a combustion car in this period. Walking and bike count by default; open a run or train trip to turn on “Count in modal shift”.")
             } else {
                 Text("${co2(s.shift.avoidedGrams)} of CO₂ saved", style = MaterialTheme.typography.headlineSmall)
                 s.extraPercentIfCar?.let {
-                    Text("Going by car instead would have emitted ${pct(it)} more than you did in this period.")
-                } ?: Text("Nothing was emitted in this period; by car it would have been ${co2(s.shift.carCo2Grams)}.")
+                    Text("Going by combustion car instead would have emitted ${pct(it)} more than you did in this period.")
+                } ?: Text("Nothing was emitted in this period; by combustion car it would have been ${co2(s.shift.carCo2Grams)}.")
                 s.reductionPercent?.let {
-                    Text("Compared with doing every one of these trips by car, that is ${pct(it)} less CO₂.", style = MaterialTheme.typography.bodySmall)
+                    Text("Compared with doing every one of these trips by combustion car, that is ${pct(it)} less CO₂.", style = MaterialTheme.typography.bodySmall)
                 }
                 Text(
-                    "${km(s.shift.km)} done by foot, bike or train that would have emitted ${co2(s.shift.carCo2Grams)} by car " +
-                        "(my car, alone) instead of ${co2(s.shift.actualCo2Grams)}.",
+                    "${km(s.shift.km)} done by foot, bike, train or another mode that would have emitted ${co2(s.shift.carCo2Grams)} by combustion car " +
+                        "(the “My car” reference, alone) instead of ${co2(s.shift.actualCo2Grams)}.",
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
