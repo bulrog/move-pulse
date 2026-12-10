@@ -89,6 +89,13 @@ fun MethodScreen(onDismiss: () -> Unit) {
                 Rule("Otherwise", "Car")
                 Step("10. Distance", "The sum of the distances between the segment's points.")
 
+                H("Which modes are detected")
+                Body("The detection only ever picks four modes: Walking, Running, Bike and My car. They are fixed by the rules above, " +
+                    "which use only the measured speeds. The modes you edit or add in ⚙ → Transport modes (and Someone else's car, trains, plane) " +
+                    "are never detected: you choose them by hand in the trip's edit sheet. Editing a mode changes its CO₂ factor and its name, " +
+                    "not how trips are detected: a new mode with the same speed as another one does not change anything in the detection. " +
+                    "The “typical speed” of a mode is only used to estimate the distance of a trip added by hand without GPS data.")
+
                 H("Gaps between segments")
                 Body("Time between two segments is shown as “Not moving”: no trip was detected there. It does not prevent validating the day; " +
                     "tap it to add a trip by hand if you did move.")
