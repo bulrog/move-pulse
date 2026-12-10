@@ -14,6 +14,9 @@ object DefaultPresets {
     const val RUNNING = "running"
     const val PLANE = "plane"
 
+    /** The built-in modes cannot be deleted (only hidden); the ones the user adds can. */
+    fun isBuiltIn(id: String) = all.any { it.id == id }
+
     val all = listOf(
         TransportPreset(MY_CAR, "My car", 120.0, perVehicle = true, usesPassengers = true, typicalSpeedKmh = 60.0),
         TransportPreset(OTHER_CAR, "Someone else's car", 150.0, perVehicle = true, usesPassengers = true, typicalSpeedKmh = 60.0),

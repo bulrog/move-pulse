@@ -21,6 +21,9 @@ interface PresetDao {
 
     @Upsert
     suspend fun upsert(preset: TransportPreset)
+
+    @Query("DELETE FROM transport_preset WHERE id = :id")
+    suspend fun delete(id: String)
 }
 
 @Dao

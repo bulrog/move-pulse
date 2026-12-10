@@ -257,6 +257,22 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * Deletes a mode the user added. Built-in modes and modes still used by a trip are refused
+     * (the trips would lose their mode); [onDone] receives an error message, or null when deleted.
+     */
+    fun deletePreset(id: String, onDone: (String?) -> Unit) {
+        viewModelScope.launch {
+            if (DefaultPresets.isBuiltIn(id)) { onDone("Built-in modes cannot be deleted, only hidden."); return@launch }
+            save(dateKey, segments, validatedSnapshot)
+            val used = db.segmentDao().all().count { it.presetId == id }
+            if (used > 0) { onDone("$used trip(s) still use this mode. Change their mode first, or hide it instead."); return@launch }
+            db.presetDao().delete(id)
+            allPresets = db.presetDao().all()
+            onDone(null)
+        }
+    }
+
     fun newPresetId() = "custom_" + System.currentTimeMillis()
 
     fun moveBoundary(i: Int, millis: Long) {

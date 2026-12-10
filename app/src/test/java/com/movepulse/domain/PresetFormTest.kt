@@ -26,6 +26,11 @@ class PresetFormTest {
         assertTrue(r.preset.usesPassengers)
     }
 
+    @Test fun onlyBuiltInModesAreProtectedFromDeletion() {
+        assertTrue(DefaultPresets.all.all { DefaultPresets.isBuiltIn(it.id) })
+        assertTrue(!DefaultPresets.isBuiltIn("custom_123"))
+    }
+
     @Test fun anEditedFactorChangesTheCo2OfExistingTrips() {
         val car = DefaultPresets.all.first { it.id == DefaultPresets.MY_CAR }
         val seg = TripSegment(dayDate = "2026-12-08", startMillis = 0, endMillis = 1000, distanceKm = 10.0, presetId = car.id)

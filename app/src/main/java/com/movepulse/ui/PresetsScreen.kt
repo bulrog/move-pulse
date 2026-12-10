@@ -43,6 +43,8 @@ private fun num(v: Double) = if (v == v.toLong().toDouble()) v.toLong().toString
 fun PresetsScreen(vm: DayViewModel, onDismiss: () -> Unit) {
     var editing by remember { mutableStateOf<TransportPreset?>(null) }
     var isNew by remember { mutableStateOf(false) }
+    var toDelete by remember { mutableStateOf<TransportPreset?>(null) }
+    var message by remember { mutableStateOf<String?>(null) }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
@@ -67,6 +69,7 @@ fun PresetsScreen(vm: DayViewModel, onDismiss: () -> Unit) {
                         )
                         Row {
                             TextButton(onClick = { isNew = false; editing = p }) { Text("Edit") }
+                            if (!DefaultPresets.isBuiltIn(p.id)) TextButton(onClick = { toDelete = p }) { Text("Delete") }
                             if (p.id != DefaultPresets.MY_CAR) {
                                 TextButton(onClick = { vm.savePreset(p.copy(hidden = !p.hidden)) }) { Text(if (p.hidden) "Show" else "Hide") }
                             }
@@ -80,9 +83,21 @@ fun PresetsScreen(vm: DayViewModel, onDismiss: () -> Unit) {
                     },
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Add a mode") }
-                Text("“My car” is the reference of the modal-shift summary and cannot be hidden.", style = MaterialTheme.typography.bodySmall)
+                message?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+                Text("Built-in modes can be hidden but not deleted; modes you add can be deleted when no trip uses them. “My car” is the reference of the modal-shift summary and cannot be hidden.", style = MaterialTheme.typography.bodySmall)
             }
         }
+    }
+    toDelete?.let { p ->
+        AlertDialog(
+            onDismissRequest = { toDelete = null },
+            title = { Text("Delete ${p.name}?") },
+            text = { Text("The mode is removed for good. This cannot be undone.") },
+            confirmButton = {
+                TextButton(onClick = { toDelete = null; vm.deletePreset(p.id) { err -> message = err ?: "${p.name} deleted." } }) { Text("Delete") }
+            },
+            dismissButton = { TextButton(onClick = { toDelete = null }) { Text("Cancel") } },
+        )
     }
     editing?.let { base ->
         var name by remember(base.id) { mutableStateOf(base.name) }
