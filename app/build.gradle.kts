@@ -51,4 +51,6 @@ dependencies {
     ksp("androidx.room:room-compiler:$room")
 
     testImplementation("junit:junit:4.13.2")
+    // org.json is part of Android but only a stub in local unit tests
+    testImplementation("org.json:json:20231013")
 }

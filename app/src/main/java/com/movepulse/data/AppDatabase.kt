@@ -22,6 +22,12 @@ interface PresetDao {
     @Upsert
     suspend fun upsert(preset: TransportPreset)
 
+    @Query("DELETE FROM preset_version")
+    suspend fun deleteAllVersions()
+
+    @Query("DELETE FROM transport_preset")
+    suspend fun deleteAll()
+
     @Query("DELETE FROM transport_preset WHERE id = :id")
     suspend fun delete(id: String)
 
@@ -49,6 +55,12 @@ interface PointDao {
     @Query("SELECT * FROM location_point ORDER BY timestampMillis")
     suspend fun all(): List<LocationPoint>
 
+    @Query("SELECT COUNT(*) FROM location_point")
+    suspend fun count(): Int
+
+    @Query("DELETE FROM location_point")
+    suspend fun deleteAll()
+
     /** Local dates (`yyyy-MM-dd`) that have at least one recorded point. */
     @Query("SELECT DISTINCT date(timestampMillis / 1000, 'unixepoch', 'localtime') FROM location_point")
     suspend fun days(): List<String>
@@ -65,6 +77,9 @@ interface DayDao {
     // @Upsert updates in place: REPLACE would delete the row and cascade-delete its segments.
     @Upsert
     suspend fun upsert(day: DayRecord)
+
+    @Query("DELETE FROM day_record")
+    suspend fun deleteAll()
 }
 
 @Dao
@@ -86,6 +101,9 @@ abstract class SegmentDao {
 
     @Query("DELETE FROM trip_segment WHERE dayDate = :date")
     abstract suspend fun deleteDay(date: String)
+
+    @Query("DELETE FROM trip_segment")
+    abstract suspend fun deleteAll()
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun insertAll(segments: List<TripSegment>)

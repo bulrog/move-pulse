@@ -8,6 +8,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.compose.runtime.snapshotFlow
+import androidx.room.withTransaction
 import com.movepulse.data.AppDatabase
 import com.movepulse.data.DayRecord
 import com.movepulse.data.LocationPoint
@@ -324,6 +325,54 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
                 } else listOf(java.io.File(dir, "movepulse-export-$stamp.json").apply { writeText(com.movepulse.domain.Exporter.json(data)) })
             }
             onReady(files)
+        }
+    }
+
+    /** What is stored on the phone, or in an import file. */
+    data class Counts(val days: Int, val trips: Int, val points: Int, val addedModes: Int)
+
+    /** Reads and checks an export file; [onResult] gets the parsed data with the counts of what is stored now, or an error message. */
+    fun prepareImport(uri: android.net.Uri, onResult: (Result<Triple<com.movepulse.domain.Importer.Imported, Counts, Counts>>) -> Unit) {
+        viewModelScope.launch {
+            save(dateKey, segments, validatedSnapshot)
+            val result = runCatching {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    val text = getApplication<Application>().contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                        ?: throw com.movepulse.domain.Importer.ImportException("The file cannot be read.")
+                    val imported = com.movepulse.domain.Importer.parse(text)
+                    val segs = db.segmentDao().all()
+                    val now = Counts(segs.map { it.dayDate }.distinct().size, segs.size, db.pointDao().count(), db.presetDao().all().count { !DefaultPresets.isBuiltIn(it.id) })
+                    val inFile = Counts(imported.segments.map { it.dayDate }.distinct().size, imported.segments.size, imported.points.size, imported.presets.count { !DefaultPresets.isBuiltIn(it.id) })
+                    Triple(imported, now, inFile)
+                }
+            }
+            onResult(result)
+        }
+    }
+
+    /** Replaces everything stored (trips, days, GPS points, modes and their history, reminder) by the imported data. */
+    fun importData(r: com.movepulse.domain.Importer.Imported, onDone: (String?) -> Unit) {
+        viewModelScope.launch {
+            val error = runCatching {
+                db.withTransaction {
+                    db.segmentDao().deleteAll(); db.dayDao().deleteAll(); db.pointDao().deleteAll()
+                    db.presetDao().deleteAllVersions(); db.presetDao().deleteAll()
+                    db.presetDao().insertAll(r.presets)
+                    r.versions.forEach { db.presetDao().upsertVersion(it) }
+                    r.days.forEach { db.dayDao().upsert(it) }
+                    r.segments.map { it.dayDate }.distinct().filter { d -> r.days.none { it.date == d } }.forEach { db.dayDao().upsert(DayRecord(it)) }
+                    db.segmentDao().insertAll(r.segments)
+                    r.points.chunked(500).forEach { db.pointDao().insertAll(it) }
+                    db.settingsDao().save(AppSettings(reminderHour = r.reminderHour, reminderMinute = r.reminderMinute))
+                }
+            }.exceptionOrNull()
+            if (error != null) { onDone("Import failed, nothing was changed: ${error.message}"); return@launch }
+            allPresets = db.presetDao().all()
+            versionHistory = db.presetDao().versions()
+            reminderHour = r.reminderHour; reminderMinute = r.reminderMinute
+            ReminderScheduler.schedule(getApplication(), r.reminderHour, r.reminderMinute)
+            loadDay(date)
+            onDone(null)
         }
     }
 

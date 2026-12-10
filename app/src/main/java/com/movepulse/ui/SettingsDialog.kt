@@ -39,6 +39,12 @@ fun SettingsDialog(vm: DayViewModel, onDismiss: () -> Unit) {
     var showMethod by remember { mutableStateOf(false) }
     var showPresets by remember { mutableStateOf(false) }
     var showExport by remember { mutableStateOf(false) }
+    var pendingImport by remember { mutableStateOf<Triple<com.movepulse.domain.Importer.Imported, DayViewModel.Counts, DayViewModel.Counts>?>(null) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) vm.prepareImport(uri) { r ->
+            r.onSuccess { pendingImport = it }.onFailure { message = it.message ?: "The file cannot be imported." }
+        }
+    }
 
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
         if (granted[Manifest.permission.ACCESS_FINE_LOCATION] == true) {
@@ -80,6 +86,7 @@ fun SettingsDialog(vm: DayViewModel, onDismiss: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Detect trips from GPS") }
                 OutlinedButton(onClick = { showExport = true }, modifier = Modifier.fillMaxWidth()) { Text("Export data") }
+                OutlinedButton(onClick = { picker.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }, modifier = Modifier.fillMaxWidth()) { Text("Import data (JSON)") }
                 OutlinedButton(onClick = { showPresets = true }, modifier = Modifier.fillMaxWidth()) { Text("Transport modes") }
                 OutlinedButton(onClick = { showMethod = true }, modifier = Modifier.fillMaxWidth()) { Text("How detection works") }
                 OutlinedButton(onClick = { confirmRedetect = true }, modifier = Modifier.fillMaxWidth()) { Text("Re-detect from GPS") }
@@ -93,6 +100,28 @@ fun SettingsDialog(vm: DayViewModel, onDismiss: () -> Unit) {
     if (showMethod) MethodScreen { showMethod = false }
     if (showPresets) PresetsScreen(vm) { showPresets = false }
     if (showExport) ExportDialog(vm) { showExport = false }
+
+    pendingImport?.let { (data, now, inFile) ->
+        fun line(c: DayViewModel.Counts) = "${c.trips} trip(s) on ${c.days} day(s), ${c.points} GPS point(s), ${c.addedModes} added mode(s)"
+        AlertDialog(
+            onDismissRequest = { pendingImport = null },
+            title = { Text("Replace all data?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(if (now.trips > 0 || now.points > 0) "There is already data on this phone: ${line(now)}." else "This phone has no trips or GPS points yet.")
+                    Text("It will be **completely replaced** by the imported data: ${line(inFile)}, with the transport modes and their history, the validations and the reminder time.".replace("**", ""))
+                    Text("This cannot be undone. Export first if you want to keep the current data.", style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingImport = null
+                    vm.importData(data) { err -> message = err ?: "Data imported: ${line(inFile)}." }
+                }) { Text("Replace") }
+            },
+            dismissButton = { TextButton(onClick = { pendingImport = null }) { Text("Cancel") } },
+        )
+    }
 
     if (confirmRedetect) AlertDialog(
         onDismissRequest = { confirmRedetect = false },

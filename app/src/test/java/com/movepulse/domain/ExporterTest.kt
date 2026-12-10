@@ -15,7 +15,7 @@ class ExporterTest {
     private val walk = TripSegment(id = 2, dayDate = "2026-12-09", startMillis = 2_000_000, endMillis = 2_000_000 + 600_000, distanceKm = 1.0, presetId = DefaultPresets.WALK)
     private val pt = LocationPoint(timestampMillis = 1_000_000, latitude = 50.123456, longitude = 3.654321, accuracyMeters = 12f)
     private fun data(points: List<LocationPoint>, segs: List<TripSegment> = listOf(seg, walk)) = Exporter.Data(
-        segs, listOf(DayRecord("2026-12-09", validated = true)), DefaultPresets.all, emptyList(), points, 0L, ZoneOffset.UTC,
+        segs, listOf(DayRecord("2026-12-09", validated = true)), DefaultPresets.all, emptyList(), points, 0L, zone = ZoneOffset.UTC,
     )
 
     @Test fun jsonHasTripsTotalsAndModalShiftFlag() {
