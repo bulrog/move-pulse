@@ -308,23 +308,35 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Writes the export file(s) to the cache folder and returns them; GPS points only when [includeGps]. */
-    fun export(asCsv: Boolean, includeGps: Boolean, onReady: (List<java.io.File>) -> Unit) {
+    fun export(asCsv: Boolean, includeGps: Boolean, onReady: (Result<Pair<List<java.io.File>, String>>) -> Unit) {
         viewModelScope.launch {
             save(dateKey, segments, validatedSnapshot)
-            val files = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val result = runCatching { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 val data = com.movepulse.domain.Exporter.Data(
                     segments = db.segmentDao().all(), days = db.dayDao().all(), presets = db.presetDao().all(),
                     versions = db.presetDao().versions(), points = if (includeGps) db.pointDao().all() else emptyList(),
-                    exportedAtMillis = System.currentTimeMillis(),
+                    exportedAtMillis = System.currentTimeMillis(), reminderHour = reminderHour, reminderMinute = reminderMinute,
                 )
                 val dir = java.io.File(getApplication<Application>().cacheDir, "export").apply { deleteRecursively(); mkdirs() }
                 val stamp = java.time.LocalDate.now().toString()
-                if (asCsv) buildList {
-                    add(java.io.File(dir, "movepulse-trips-$stamp.csv").apply { writeText(com.movepulse.domain.Exporter.tripsCsv(data)) })
-                    if (includeGps) add(java.io.File(dir, "movepulse-gps-$stamp.csv").apply { writeText(com.movepulse.domain.Exporter.pointsCsv(data)) })
-                } else listOf(java.io.File(dir, "movepulse-export-$stamp.json").apply { writeText(com.movepulse.domain.Exporter.json(data)) })
-            }
-            onReady(files)
+                // Check what was really written: read each file back from disk and compare it with the stored data.
+                val files: List<java.io.File>
+                val problem: String?
+                if (asCsv) {
+                    val trips = java.io.File(dir, "movepulse-trips-$stamp.csv").apply { writeText(com.movepulse.domain.Exporter.tripsCsv(data)) }
+                    val gps = if (includeGps) java.io.File(dir, "movepulse-gps-$stamp.csv").apply { writeText(com.movepulse.domain.Exporter.pointsCsv(data)) } else null
+                    files = listOfNotNull(trips, gps)
+                    problem = com.movepulse.domain.Exporter.verifyCsv(data, trips.readText(), gps?.readText())
+                } else {
+                    val f = java.io.File(dir, "movepulse-export-$stamp.json").apply { writeText(com.movepulse.domain.Exporter.json(data)) }
+                    files = listOf(f)
+                    problem = com.movepulse.domain.Exporter.verifyJson(data, f.readText())
+                }
+                if (problem != null) { dir.deleteRecursively(); throw IllegalStateException("Export check failed: $problem. Nothing was shared.") }
+                val nTrips = data.segments.size
+                files to "Checked: the file was read back and matches your data ($nTrips trip(s)" + (if (includeGps) ", ${data.points.size} GPS point(s)" else "") + ")."
+            } }
+            onReady(result)
         }
     }
 

@@ -123,4 +123,35 @@ object Exporter {
         append("time,lat,lon,accuracy_m\n")
         d.points.forEach { p -> append(iso(p.timestampMillis, d.zone)).append(',').append(coord(p.latitude)).append(',').append(coord(p.longitude)).append(',').append(p.accuracyMeters?.toString() ?: "").append('\n') }
     }
+
+    // ---- Check of what was written ----
+
+    /**
+     * Reads the JSON back with the importer and compares it with the data it was made from.
+     * Returns null when identical (GPS coordinates to 6 decimals, about 0.1 m), or what differs.
+     */
+    fun verifyJson(d: Data, json: String): String? {
+        val r = try { Importer.parse(json) } catch (e: Importer.ImportException) { return "the file cannot be read back (${e.message})" }
+        val expected = rows(d).map { it.seg.copy(id = 0) }
+        if (r.segments.sortedWith(compareBy({ it.dayDate }, { it.startMillis })) != expected) return "the trips read back differ from the stored ones"
+        val tripDays = d.segments.map { it.dayDate }.toSet()
+        if (r.days.sortedBy { it.date } != d.days.filter { it.date in tripDays }.sortedBy { it.date }) return "the validated days read back differ"
+        if (r.presets.toSet() != d.presets.toSet()) return "the transport modes read back differ"
+        if (r.versions.toSet() != d.versions.toSet()) return "the history of the modes read back differs"
+        if (r.reminderHour != d.reminderHour || r.reminderMinute != d.reminderMinute) return "the reminder time read back differs"
+        if (r.points.size != d.points.size) return "${r.points.size} GPS points read back instead of ${d.points.size}"
+        d.points.zip(r.points).forEachIndexed { i, (a, b) ->
+            if (a.timestampMillis != b.timestampMillis || Math.abs(a.latitude - b.latitude) > 1e-6 || Math.abs(a.longitude - b.longitude) > 1e-6 || a.accuracyMeters != b.accuracyMeters)
+                return "GPS point ${i + 1} read back differs"
+        }
+        return null
+    }
+
+    /** The CSV files must have a header and one line per trip / point. */
+    fun verifyCsv(d: Data, trips: String, points: String?): String? {
+        val t = trips.trim().lines().size - 1
+        if (t != rows(d).size) return "$t trip lines written instead of ${rows(d).size}"
+        if (points != null) { val p = points.trim().lines().size - 1; if (p != d.points.size) return "$p GPS lines written instead of ${d.points.size}" }
+        return null
+    }
 }

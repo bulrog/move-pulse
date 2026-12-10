@@ -61,3 +61,28 @@ class ExporterTest {
         assertTrue(after.contains(",Electric,")); assertTrue(after.contains(",0.000,"))
     }
 }
+
+class ExportCheckTest {
+    private val seg = TripSegment(id = 1, dayDate = "2026-12-09", startMillis = 1_000_000, endMillis = 1_600_000, distanceKm = 10.0, presetId = DefaultPresets.MY_CAR)
+    private val pts = listOf(LocationPoint(timestampMillis = 1_000_000, latitude = 50.123456, longitude = 3.654321, accuracyMeters = 12f), LocationPoint(timestampMillis = 1_020_000, latitude = 50.2, longitude = 3.7))
+    private val d = Exporter.Data(listOf(seg), listOf(DayRecord("2026-12-09", true, 5L)), DefaultPresets.all, emptyList(), pts, 0L, zone = ZoneOffset.UTC)
+
+    @Test fun aGoodExportPassesTheCheck() {
+        assertEquals(null, Exporter.verifyJson(d, Exporter.json(d)))
+        assertEquals(null, Exporter.verifyCsv(d, Exporter.tripsCsv(d), Exporter.pointsCsv(d)))
+    }
+
+    @Test fun aTruncatedOrAlteredFileFailsTheCheck() {
+        val json = Exporter.json(d)
+        assertTrue(Exporter.verifyJson(d, json.take(json.length / 2))!!.contains("cannot be read back"))
+        assertTrue(Exporter.verifyJson(d, json.replace("\"km\": 10.0", "\"km\": 11.0"))!!.contains("trips"))
+        assertTrue(Exporter.verifyJson(d, json.replace("3.654321", "3.654999"))!!.contains("GPS point 1"))
+        assertTrue(Exporter.verifyJson(d, json.replace("\"gCo2PerKm\": 120.0", "\"gCo2PerKm\": 121.0"))!!.contains("modes"))
+    }
+
+    @Test fun aMissingGpsPointFailsTheCheck() {
+        val json = Exporter.json(d.copy(points = pts.take(1)))
+        assertTrue(Exporter.verifyJson(d, json)!!.contains("GPS points read back"))
+        assertTrue(Exporter.verifyCsv(d, Exporter.tripsCsv(d), Exporter.pointsCsv(d.copy(points = pts.take(1))))!!.contains("GPS lines"))
+    }
+}
