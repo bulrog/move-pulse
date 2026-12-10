@@ -305,7 +305,7 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setCountsAsModalShift(id: Long, on: Boolean) {
-        segments = segments.map { if (it.id == id) it.copy(countsAsModalShift = on) else it }
+        segments = segments.map { if (it.id == id) it.copy(modalShiftOverride = on) else it }
     }
 
     fun validate(start: Long, end: Long) = SegmentOps.validateRange(segments, start, end)

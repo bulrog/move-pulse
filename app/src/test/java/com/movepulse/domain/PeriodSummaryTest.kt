@@ -10,8 +10,8 @@ import java.time.LocalDate
 
 class PeriodSummaryTest {
     private val presets = DefaultPresets.all
-    private fun seg(day: String, preset: String, km: Double, passengers: Int = 1, shift: Boolean = true) =
-        TripSegment(dayDate = day, startMillis = 0, endMillis = 600_000, distanceKm = km, presetId = preset, passengers = passengers, countsAsModalShift = shift)
+    private fun seg(day: String, preset: String, km: Double, passengers: Int = 1, shift: Boolean? = null) =
+        TripSegment(dayDate = day, startMillis = 0, endMillis = 600_000, distanceKm = km, presetId = preset, passengers = passengers, modalShiftOverride = shift)
 
     @Test fun weekStartsOnMondayAndMonthIsCalendar() {
         val w = PeriodSummaries.range(PeriodKind.WEEK, LocalDate.of(2026, 12, 9))!! // Wednesday
@@ -38,21 +38,23 @@ class PeriodSummaryTest {
         assertEquals(0.0, PeriodSummaries.build(segs, presets, emptySet(), null).shift.km, 0.0)
     }
 
-    @Test fun trainsCountWithTheirOwnEmissions() {
-        val s = PeriodSummaries.build(listOf(seg("2026-12-08", "tgv", 100.0)), presets, emptySet(), null)
+    @Test fun trainsCountOnlyWhenTheUserSaysSo() {
+        assertEquals(0.0, PeriodSummaries.build(listOf(seg("2026-12-08", "tgv", 100.0)), presets, emptySet(), null).shift.km, 0.0)
+        val s = PeriodSummaries.build(listOf(seg("2026-12-08", "tgv", 100.0, shift = true)), presets, emptySet(), null)
         assertEquals(12000.0, s.shift.carCo2Grams, 1e-9)
         assertEquals(240.0, s.shift.actualCo2Grams, 1e-9)
         assertEquals(11760.0, s.shift.avoidedGrams, 1e-9)
     }
 
-    @Test fun aTripNotMarkedAsReplacingTheCarIsNotCounted() {
-        val s = PeriodSummaries.build(listOf(seg("2026-12-08", "walk", 2.0, shift = false), seg("2026-12-08", "bike", 3.0)), presets, emptySet(), null)
-        assertEquals(3.0, s.shift.km, 1e-9)
-        assertEquals(5.0, s.totalKm, 1e-9)   // still in the totals
+    @Test fun runningIsOffByDefaultButCanBeTurnedOn() {
+        assertEquals(0.0, PeriodSummaries.build(listOf(seg("2026-12-08", "running", 5.0)), presets, emptySet(), null).shift.km, 0.0)
+        assertEquals(5.0, PeriodSummaries.build(listOf(seg("2026-12-08", "running", 5.0, shift = true)), presets, emptySet(), null).shift.km, 0.0)
     }
 
-    @Test fun theSwitchIsOffByDefault() {
-        assertTrue(!TripSegment(dayDate = "2026-12-08", startMillis = 0, endMillis = 1, distanceKm = 1.0, presetId = "walk").countsAsModalShift)
+    @Test fun walkingAndBikeCountByDefaultAndCanBeTurnedOff() {
+        val s = PeriodSummaries.build(listOf(seg("2026-12-08", "walk", 2.0), seg("2026-12-08", "bike", 3.0, shift = false)), presets, emptySet(), null)
+        assertEquals(2.0, s.shift.km, 1e-9)
+        assertEquals(5.0, s.totalKm, 1e-9)   // still in the totals
     }
 
     @Test fun noEmissionsMeansNoPercentage() {

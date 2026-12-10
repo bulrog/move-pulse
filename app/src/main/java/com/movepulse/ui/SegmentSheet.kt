@@ -101,9 +101,9 @@ fun SegmentSheet(vm: DayViewModel, segmentId: Long, onDismiss: () -> Unit) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Column(Modifier.weight(1f)) {
                         Text("Count in modal shift")
-                        Text("This trip replaced a car trip (used in the Stats summary).", style = MaterialTheme.typography.bodySmall)
+                        Text("On: this trip replaced a car trip (Stats summary). Turn off for leisure.", style = MaterialTheme.typography.bodySmall)
                     }
-                    Switch(checked = seg.countsAsModalShift, onCheckedChange = { vm.setCountsAsModalShift(seg.id, it) })
+                    Switch(checked = PeriodSummaries.counts(seg, preset, vm.preset(PeriodSummaries.CAR_PRESET)), onCheckedChange = { vm.setCountsAsModalShift(seg.id, it) })
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {

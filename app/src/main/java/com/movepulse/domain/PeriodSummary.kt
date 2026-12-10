@@ -13,7 +13,7 @@ enum class PeriodKind { WEEK, MONTH, ALL }
 data class ModeTotal(val preset: TransportPreset, val km: Double, val minutes: Long, val co2Grams: Double)
 
 /**
- * What modal shift saved: for every trip the user marked as replacing the car ([TripSegment.countsAsModalShift]), the CO₂ the same distance would have emitted
+ * What modal shift saved: for every trip counted as replacing the car ([PeriodSummaries.counts]), the CO₂ the same distance would have emitted
  * in [CAR_PRESET] with one person ([carCo2Grams]) compared with what was really emitted ([actualCo2Grams]).
  */
 data class ModalShift(val km: Double, val carCo2Grams: Double, val actualCo2Grams: Double) {
@@ -47,6 +47,13 @@ object PeriodSummaries {
         preset.id != DefaultPresets.MY_CAR && preset.id != DefaultPresets.OTHER_CAR && preset.id != DefaultPresets.PLANE &&
             preset.emissionGPerKm < car.emissionGPerKm
 
+    /** Modes counted by default: walking and bike. Running and trains are off until the user says otherwise. */
+    fun countsByDefault(presetId: String) = presetId == DefaultPresets.WALK || presetId == DefaultPresets.BIKE
+
+    /** Does this trip count in the modal shift? The user's choice if any, else the default of its mode. */
+    fun counts(seg: TripSegment, preset: TransportPreset, car: TransportPreset): Boolean =
+        replacesCar(preset, car) && (seg.modalShiftOverride ?: countsByDefault(seg.presetId))
+
     /** First and last day (inclusive) of the period containing [anchor]; null for [PeriodKind.ALL]. */
     fun range(kind: PeriodKind, anchor: LocalDate): ClosedRange<LocalDate>? = when (kind) {
         PeriodKind.WEEK -> anchor.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).let { it..it.plusDays(6) }
@@ -70,7 +77,7 @@ object PeriodSummaries {
             ModeTotal(p, segs.sumOf { it.distanceKm }, segs.sumOf { (it.endMillis - it.startMillis) / 60_000 },
                 segs.sumOf { DayValidation.segmentCo2(it, p) })
         }.sortedByDescending { it.co2Grams }
-        val shifted = inRange.filter { s -> s.countsAsModalShift && byId[s.presetId]?.let { replacesCar(it, car) } == true }
+        val shifted = inRange.filter { s -> byId[s.presetId]?.let { counts(s, it, car) } == true }
         val shiftKm = shifted.sumOf { it.distanceKm }
         val shift = ModalShift(
             km = shiftKm,

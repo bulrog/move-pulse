@@ -82,7 +82,7 @@ abstract class SegmentDao {
 
 @Database(
     entities = [DayRecord::class, LocationPoint::class, TripSegment::class, TransportPreset::class, AppSettings::class],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -100,11 +100,26 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Replaces the on/off flag by a nullable choice (null = default of the mode). Rebuilds the table, keeps all data;
+         * the flag of version 2 is dropped (it only ever held the old "off by default" value).
+         */
+        private val MIGRATION_2_3 = object : androidx.room.migration.Migration(2, 3) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE `trip_segment_new` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `dayDate` TEXT NOT NULL, `startMillis` INTEGER NOT NULL, `endMillis` INTEGER NOT NULL, `distanceKm` REAL NOT NULL, `presetId` TEXT NOT NULL, `passengers` INTEGER NOT NULL, `manual` INTEGER NOT NULL, `modalShiftOverride` INTEGER, FOREIGN KEY(`dayDate`) REFERENCES `day_record`(`date`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`presetId`) REFERENCES `transport_preset`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )")
+                db.execSQL("INSERT INTO `trip_segment_new` (id, dayDate, startMillis, endMillis, distanceKm, presetId, passengers, manual) SELECT id, dayDate, startMillis, endMillis, distanceKm, presetId, passengers, manual FROM `trip_segment`")
+                db.execSQL("DROP TABLE `trip_segment`")
+                db.execSQL("ALTER TABLE `trip_segment_new` RENAME TO `trip_segment`")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_trip_segment_dayDate` ON `trip_segment` (`dayDate`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_trip_segment_presetId` ON `trip_segment` (`presetId`)")
+            }
+        }
+
         @Volatile private var instance: AppDatabase? = null
 
         fun get(context: Context): AppDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "movepulse.db")
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build().also { instance = it }
         }
     }

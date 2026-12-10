@@ -98,7 +98,7 @@ private fun ModalShiftCard(s: PeriodSummary) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Avoided by not taking the car", style = MaterialTheme.typography.titleMedium)
             if (s.shift.km <= 0.0) {
-                Text("No trip is marked as replacing the car. Open a walk, run, bike or train trip and turn on “Count in modal shift”.")
+                Text("No trip counts as replacing the car in this period. Walking and bike count by default; open a run or train trip to turn on “Count in modal shift”.")
             } else {
                 Text("${co2(s.shift.avoidedGrams)} of CO₂ saved", style = MaterialTheme.typography.headlineSmall)
                 s.extraPercentIfCar?.let {
