@@ -37,6 +37,10 @@ data class TransportPreset(
     val perVehicle: Boolean,
     val usesPassengers: Boolean,
     val typicalSpeedKmh: Double,
+    /** Hidden from the selectors; trips already using it keep showing it. */
+    val hidden: Boolean = false,
+    /** Trips of this mode count in the modal-shift summary unless the user turns them off. */
+    val shiftByDefault: Boolean = false,
 )
 
 /** Trip segment, either auto-detected or added manually. */

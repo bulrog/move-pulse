@@ -47,12 +47,9 @@ object PeriodSummaries {
         preset.id != DefaultPresets.MY_CAR && preset.id != DefaultPresets.OTHER_CAR && preset.id != DefaultPresets.PLANE &&
             preset.emissionGPerKm < car.emissionGPerKm
 
-    /** Modes counted by default: walking and bike. Running and trains are off until the user says otherwise. */
-    fun countsByDefault(presetId: String) = presetId == DefaultPresets.WALK || presetId == DefaultPresets.BIKE
-
     /** Does this trip count in the modal shift? The user's choice if any, else the default of its mode. */
     fun counts(seg: TripSegment, preset: TransportPreset, car: TransportPreset): Boolean =
-        replacesCar(preset, car) && (seg.modalShiftOverride ?: countsByDefault(seg.presetId))
+        replacesCar(preset, car) && (seg.modalShiftOverride ?: preset.shiftByDefault)
 
     /** First and last day (inclusive) of the period containing [anchor]; null for [PeriodKind.ALL]. */
     fun range(kind: PeriodKind, anchor: LocalDate): ClosedRange<LocalDate>? = when (kind) {

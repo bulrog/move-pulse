@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import com.movepulse.data.DefaultPresets
 import com.movepulse.data.MockData
+import com.movepulse.data.TransportPreset
 import com.movepulse.data.TripSegment
 import com.movepulse.domain.Calculations
 import com.movepulse.data.AppSettings
@@ -38,7 +39,12 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
     /** The day being shown. Changed with [selectDate]. */
     var date by mutableStateOf(LocalDate.now())
         private set
-    val presets = DefaultPresets.all
+    /** Every preset, including hidden ones (trips may still use them). */
+    var allPresets by mutableStateOf(DefaultPresets.all)
+        private set
+
+    /** The presets offered in the selectors. */
+    val presets get() = allPresets.filter { !it.hidden }
     private val db = AppDatabase.get(application)
     private val dateKey get() = date.toString()
     private var points: List<LocationPoint> = emptyList()
@@ -66,7 +72,7 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
     private var validatedSnapshot by mutableStateOf<List<TripSegment>?>(null)
     val isValidated get() = validatedSnapshot == segments
 
-    val summary: DaySummary get() = DayValidation.summarize(segments, presets)
+    val summary: DaySummary get() = DayValidation.summarize(segments, allPresets)
 
 
     fun segmentCo2(seg: TripSegment) = DayValidation.segmentCo2(seg, preset(seg.presetId))
@@ -86,7 +92,8 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         viewModelScope.launch {
-            db.presetDao().insertAll(presets)
+            db.presetDao().insertAll(DefaultPresets.all)
+            allPresets = db.presetDao().all()
             loadDay(date)
             val st = db.settingsDao().get() ?: AppSettings().also { db.settingsDao().save(it) }
             reminderHour = st.reminderHour
@@ -147,7 +154,7 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             save(dateKey, segments, validatedSnapshot)
             history = DayHistory.build(
-                db.segmentDao().all(), db.dayDao().all(), db.pointDao().days(), presets, LocalDate.now(),
+                db.segmentDao().all(), db.dayDao().all(), db.pointDao().days(), allPresets, LocalDate.now(),
             )
         }
     }
@@ -240,7 +247,17 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
         viewStartMin = (anchor - centroidX / newPpm - panX / newPpm).coerceIn(0f, 1440f - newVisible)
     }
 
-    fun preset(id: String) = presets.first { it.id == id }
+    fun preset(id: String) = allPresets.first { it.id == id }
+
+    /** Saves a new or edited preset (CO₂ is computed from the preset when shown, so past trips follow the change). */
+    fun savePreset(p: TransportPreset) {
+        viewModelScope.launch {
+            db.presetDao().upsert(p)
+            allPresets = db.presetDao().all()
+        }
+    }
+
+    fun newPresetId() = "custom_" + System.currentTimeMillis()
 
     fun moveBoundary(i: Int, millis: Long) {
         segments = SegmentOps.moveBoundary(segments, i, millis, points)

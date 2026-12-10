@@ -13,11 +13,14 @@ import androidx.room.Upsert
 
 @Dao
 interface PresetDao {
-    @Query("SELECT * FROM transport_preset ORDER BY name")
+    @Query("SELECT * FROM transport_preset ORDER BY rowid")
     suspend fun all(): List<TransportPreset>
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAll(presets: List<TransportPreset>)
+
+    @Upsert
+    suspend fun upsert(preset: TransportPreset)
 }
 
 @Dao
@@ -82,7 +85,7 @@ abstract class SegmentDao {
 
 @Database(
     entities = [DayRecord::class, LocationPoint::class, TripSegment::class, TransportPreset::class, AppSettings::class],
-    version = 3,
+    version = 4,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -115,11 +118,20 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** Presets can be hidden and flagged "counts in modal shift by default" (on for walking and bike). */
+        private val MIGRATION_3_4 = object : androidx.room.migration.Migration(3, 4) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE transport_preset ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE transport_preset ADD COLUMN shiftByDefault INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("UPDATE transport_preset SET shiftByDefault = 1 WHERE id IN ('walk', 'bike')")
+            }
+        }
+
         @Volatile private var instance: AppDatabase? = null
 
         fun get(context: Context): AppDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "movepulse.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build().also { instance = it }
         }
     }
