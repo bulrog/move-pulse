@@ -46,6 +46,9 @@ interface PointDao {
     @Query("DELETE FROM location_point WHERE timestampMillis >= :from AND timestampMillis < :to")
     suspend fun deleteBetween(from: Long, to: Long)
 
+    @Query("SELECT * FROM location_point ORDER BY timestampMillis")
+    suspend fun all(): List<LocationPoint>
+
     /** Local dates (`yyyy-MM-dd`) that have at least one recorded point. */
     @Query("SELECT DISTINCT date(timestampMillis / 1000, 'unixepoch', 'localtime') FROM location_point")
     suspend fun days(): List<String>

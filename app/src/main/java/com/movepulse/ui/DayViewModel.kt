@@ -306,6 +306,27 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Writes the export file(s) to the cache folder and returns them; GPS points only when [includeGps]. */
+    fun export(asCsv: Boolean, includeGps: Boolean, onReady: (List<java.io.File>) -> Unit) {
+        viewModelScope.launch {
+            save(dateKey, segments, validatedSnapshot)
+            val files = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val data = com.movepulse.domain.Exporter.Data(
+                    segments = db.segmentDao().all(), days = db.dayDao().all(), presets = db.presetDao().all(),
+                    versions = db.presetDao().versions(), points = if (includeGps) db.pointDao().all() else emptyList(),
+                    exportedAtMillis = System.currentTimeMillis(),
+                )
+                val dir = java.io.File(getApplication<Application>().cacheDir, "export").apply { deleteRecursively(); mkdirs() }
+                val stamp = java.time.LocalDate.now().toString()
+                if (asCsv) buildList {
+                    add(java.io.File(dir, "movepulse-trips-$stamp.csv").apply { writeText(com.movepulse.domain.Exporter.tripsCsv(data)) })
+                    if (includeGps) add(java.io.File(dir, "movepulse-gps-$stamp.csv").apply { writeText(com.movepulse.domain.Exporter.pointsCsv(data)) })
+                } else listOf(java.io.File(dir, "movepulse-export-$stamp.json").apply { writeText(com.movepulse.domain.Exporter.json(data)) })
+            }
+            onReady(files)
+        }
+    }
+
     fun newPresetId() = "custom_" + System.currentTimeMillis()
 
     fun moveBoundary(i: Int, millis: Long) {
