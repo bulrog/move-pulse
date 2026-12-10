@@ -152,6 +152,23 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Every stored segment and the validated days, for the week / month summaries. */
+    var allSegments by mutableStateOf<List<TripSegment>>(emptyList())
+        private set
+    var validatedDates by mutableStateOf<Set<String>>(emptySet())
+        private set
+    var summaryLoaded by mutableStateOf(false)
+        private set
+
+    fun refreshSummary() {
+        viewModelScope.launch {
+            save(dateKey, segments, validatedSnapshot)
+            allSegments = db.segmentDao().all()
+            validatedDates = db.dayDao().all().filter { it.validated }.map { it.date }.toSet()
+            summaryLoaded = true
+        }
+    }
+
     var reminderHour by mutableStateOf(20)
         private set
     var reminderMinute by mutableStateOf(30)

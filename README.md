@@ -111,7 +111,10 @@ Status legend: ✅ done · 🚧 in progress · ⬜ not started
      - ✅ Tap the date to open the **list of days** that have segments or GPS points (newest first): segments, km, CO₂, validated ✓, or "GPS points only, not analysed yet".
      - ✅ "Detect trips" / "Re-detect from GPS" / "Reset today" apply to the **day shown** (a day recorded but never opened can be analysed afterwards).
      - ✅ Checked on the phone: previous / next, the list of days and returning to today keep each day's data.
-   - ⬜ **5b. Summaries**: week and month totals (km and CO₂ per mode), and the share of trips done on foot / by bike instead of by car, which is the point of the app (modal shift).
+   - ✅ **5b. Summaries** (*Stats* button): week, month or all-time totals (km, minutes and CO₂ per mode), and what **modal shift avoided**.
+     - A trip counts as *replacing the car* when it is not by car or plane and emits less than the car per km (walking, running, bike, trains).
+     - Avoided CO₂ = distance of those trips × the emission of **my car, alone** (120 g/km) − what they really emitted. It is shown in grams and as "**+X %** more CO₂ than you emitted in the period if you had gone by car", plus the reduction compared with doing all of those trips by car.
+     - All days are counted, validated or not (the screen says how many are validated; see 5e). Known limit: a run or a walk done for exercise, with no car trip behind it, still counts as avoided; the reference car is not editable until 5c.
    - ⬜ **5c. Preset editing**: change the CO₂ factor, the typical speed and the name of a preset; add or hide presets (a changed factor only affects new computations; segments keep their preset id).
    - ⬜ **5d. Export** (JSON / CSV) of segments and day summaries through the Android share sheet, without coordinates unless the user asks for them.
    - ⬜ **5e. Rethink "Validate day"** (to review before building on it): today it only marks the day as confirmed (✓ in the list of days) and is cleared by any edit; nothing depends on it. To decide: should it lock the day, and should summaries (5b) and export (5d) count only validated days, or all days with a mention for the others?
