@@ -1,7 +1,7 @@
 package com.movepulse.domain
 
 import com.movepulse.data.LocationPoint
-import com.movepulse.data.PresetFactor
+import com.movepulse.data.PresetVersion
 import com.movepulse.data.TransportPreset
 import com.movepulse.data.TripSegment
 
@@ -31,16 +31,16 @@ object DayValidation {
     fun summarize(
         segments: List<TripSegment>,
         presets: List<TransportPreset>,
-        history: List<PresetFactor> = emptyList(),
+        history: List<PresetVersion> = emptyList(),
     ): DaySummary {
         val sorted = segments.sortedBy { it.startMillis }
         val byId = presets.associateBy { it.id }
         val totals = sorted.groupBy { it.presetId }.mapNotNull { (id, segs) ->
             val p = byId[id] ?: return@mapNotNull null
             PresetTotal(
-                p, segs.sumOf { it.distanceKm },
+                PresetVersions.at(p, history, segs.maxOf { it.dayDate }), segs.sumOf { it.distanceKm },
                 segs.sumOf { (it.endMillis - it.startMillis) / 60_000 },
-                segs.sumOf { segmentCo2(it, PresetFactors.at(p, history, it.dayDate)) },
+                segs.sumOf { segmentCo2(it, PresetVersions.at(p, history, it.dayDate)) },
             )
         }.sortedByDescending { it.co2Grams }
 

@@ -11,6 +11,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -19,6 +21,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,23 +34,31 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.movepulse.data.DefaultPresets
+import com.movepulse.data.PresetVersion
 import com.movepulse.data.TransportPreset
 import com.movepulse.domain.PresetForm
+import com.movepulse.domain.PresetVersions
 import java.text.SimpleDateFormat
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 import java.util.Date
 import java.util.Locale
-import com.movepulse.domain.PresetFactors
 
 private fun num(v: Double) = if (v == v.toLong().toDouble()) v.toLong().toString() else String.format(Locale.US, "%.1f", v)
 
-/** Edit the CO₂ factor, typical speed and name of the transport modes, hide them, or add new ones. */
+private fun describe(name: String, emission: Double, speed: Double, perVehicle: Boolean, shift: Boolean) =
+    "$name · ${num(emission)} g CO₂/km" + (if (perVehicle) " per vehicle (÷ passengers)" else " per person") +
+        " · typical ${num(speed)} km/h" + (if (shift) " · counts in modal shift" else "")
+
+/** Edit, hide and add the transport modes. Every edit is a version that applies from a date; earlier days keep what they had. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PresetsScreen(vm: DayViewModel, onDismiss: () -> Unit) {
     var editing by remember { mutableStateOf<TransportPreset?>(null) }
     var isNew by remember { mutableStateOf(false) }
     var toDelete by remember { mutableStateOf<TransportPreset?>(null) }
+    var blocked by remember { mutableStateOf<Triple<TransportPreset, List<String>, Int>?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     var historyOf by remember { mutableStateOf<TransportPreset?>(null) }
     val todayKey = LocalDate.now().toString()
@@ -61,24 +72,25 @@ fun PresetsScreen(vm: DayViewModel, onDismiss: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    "A change of the CO₂ factor applies from a date you choose: earlier trips keep the factor they had (see History). " +
+                    "An edit (name, CO₂, speed, options) applies from a date you choose: earlier trips keep what the mode was then (see History). " +
                         "A hidden mode is no longer offered, but trips that use it keep it.",
                     style = MaterialTheme.typography.bodySmall,
                 )
-                vm.allPresets.forEach { p ->
+                vm.allPresets.forEach { raw ->
+                    val p = PresetVersions.at(raw, vm.versionHistory, todayKey)
                     Column(Modifier.fillMaxWidth()) {
-                        Text(p.name + if (p.hidden) "  (hidden)" else "", style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            "${num(PresetFactors.emissionAt(p, vm.factorHistory, todayKey))} g CO₂/km" + (if (p.perVehicle) " per vehicle (÷ passengers)" else " per person") +
-                                " · typical ${num(p.typicalSpeedKmh)} km/h" + (if (p.shiftByDefault) " · counts in modal shift" else ""),
-                            style = MaterialTheme.typography.bodySmall,
-                        )
+                        Text(p.name + if (raw.hidden) "  (hidden)" else "", style = MaterialTheme.typography.titleSmall)
+                        Text(describe("", p.emissionGPerKm, p.typicalSpeedKmh, p.perVehicle, p.shiftByDefault).removePrefix(" · "), style = MaterialTheme.typography.bodySmall)
                         Row {
-                            TextButton(onClick = { isNew = false; editing = p }) { Text("Edit") }
-                            TextButton(onClick = { historyOf = p }) { Text("History") }
-                            if (!DefaultPresets.isBuiltIn(p.id)) TextButton(onClick = { toDelete = p }) { Text("Delete") }
-                            if (p.id != DefaultPresets.MY_CAR) {
-                                TextButton(onClick = { vm.savePreset(p.copy(hidden = !p.hidden)) }) { Text(if (p.hidden) "Show" else "Hide") }
+                            TextButton(onClick = { isNew = false; editing = raw }) { Text("Edit") }
+                            TextButton(onClick = { historyOf = raw }) { Text("History") }
+                            if (!DefaultPresets.isBuiltIn(raw.id)) {
+                                TextButton(onClick = {
+                                    vm.presetUsage(raw.id) { dates, count -> if (dates.isEmpty()) toDelete = raw else blocked = Triple(raw, dates, count) }
+                                }) { Text("Delete") }
+                            }
+                            if (raw.id != DefaultPresets.MY_CAR) {
+                                TextButton(onClick = { vm.savePreset(raw.copy(hidden = !raw.hidden)) }) { Text(if (raw.hidden) "Show" else "Hide") }
                             }
                         }
                     }
@@ -90,28 +102,61 @@ fun PresetsScreen(vm: DayViewModel, onDismiss: () -> Unit) {
                     },
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Add a mode") }
-                message?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
-                Text("Built-in modes can be hidden but not deleted; modes you add can be deleted when no trip uses them. “My car” is the reference of the modal-shift summary and cannot be hidden.", style = MaterialTheme.typography.bodySmall)
+                message?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                Text(
+                    "Built-in modes can be hidden but not deleted; modes you add can be deleted when no trip uses them. " +
+                        "“My car” is the reference of the modal-shift summary and cannot be hidden.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
         }
     }
-    historyOf?.let { p ->
-        val changes = PresetFactors.changes(p, vm.factorHistory)
+
+    blocked?.let { (p, dates, count) ->
+        AlertDialog(
+            onDismissRequest = { blocked = null },
+            title = { Text("${p.name} cannot be deleted") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("$count trip(s) use this mode, on these days:")
+                    Text(dates.joinToString("\n"), style = MaterialTheme.typography.bodyMedium)
+                    Text("Change the mode of those trips first, or hide the mode instead.", style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            confirmButton = { TextButton(onClick = { blocked = null }) { Text("OK") } },
+        )
+    }
+
+    toDelete?.let { p ->
+        AlertDialog(
+            onDismissRequest = { toDelete = null },
+            title = { Text("Delete ${p.name}?") },
+            text = { Text("No trip uses this mode. It is removed for good, with its history. This cannot be undone.") },
+            confirmButton = {
+                TextButton(onClick = { toDelete = null; vm.deletePreset(p.id) { err -> message = err ?: "${p.name} deleted." } }) { Text("Delete") }
+            },
+            dismissButton = { TextButton(onClick = { toDelete = null }) { Text("Cancel") } },
+        )
+    }
+
+    historyOf?.let { raw ->
+        val changes = PresetVersions.changes(raw, vm.versionHistory)
         val fmt = remember { SimpleDateFormat("d MMM yyyy HH:mm", Locale.getDefault()) }
         AlertDialog(
             onDismissRequest = { historyOf = null },
-            title = { Text("${p.name}: CO₂ history") },
+            title = { Text("History") },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        (if (changes.isEmpty()) "Always" else "Until ${changes.first().validFrom}") + ": ${num(p.emissionGPerKm)} g/km",
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
+                    Column {
+                        Text(if (changes.isEmpty()) "Always" else "Until ${changes.first().validFrom}", style = MaterialTheme.typography.titleSmall)
+                        Text(describe(raw.name, raw.emissionGPerKm, raw.typicalSpeedKmh, raw.perVehicle, raw.shiftByDefault), style = MaterialTheme.typography.bodySmall)
+                    }
                     changes.forEach { c ->
                         Column {
-                            Text("From ${c.validFrom}: ${num(c.emissionGPerKm)} g/km", style = MaterialTheme.typography.bodyMedium)
+                            Text("From ${c.validFrom}", style = MaterialTheme.typography.titleSmall)
+                            Text(describe(c.name, c.emissionGPerKm, c.typicalSpeedKmh, c.perVehicle, c.shiftByDefault), style = MaterialTheme.typography.bodySmall)
                             Text("edited on ${fmt.format(Date(c.changedAtMillis))}", style = MaterialTheme.typography.bodySmall)
-                            TextButton(onClick = { vm.removeFactorChange(p.id, c.validFrom) }) { Text("Remove this change") }
+                            TextButton(onClick = { vm.removeVersion(raw.id, c.validFrom) }) { Text("Remove this change") }
                         }
                     }
                     if (changes.isEmpty()) Text("No change recorded yet.", style = MaterialTheme.typography.bodySmall)
@@ -120,40 +165,28 @@ fun PresetsScreen(vm: DayViewModel, onDismiss: () -> Unit) {
             confirmButton = { TextButton(onClick = { historyOf = null }) { Text("Close") } },
         )
     }
-    toDelete?.let { p ->
-        AlertDialog(
-            onDismissRequest = { toDelete = null },
-            title = { Text("Delete ${p.name}?") },
-            text = { Text("The mode is removed for good. This cannot be undone.") },
-            confirmButton = {
-                TextButton(onClick = { toDelete = null; vm.deletePreset(p.id) { err -> message = err ?: "${p.name} deleted." } }) { Text("Delete") }
-            },
-            dismissButton = { TextButton(onClick = { toDelete = null }) { Text("Cancel") } },
-        )
-    }
-    editing?.let { base ->
-        var name by remember(base.id) { mutableStateOf(base.name) }
-        val current = if (isNew) null else PresetFactors.emissionAt(base, vm.factorHistory, todayKey)
-        var emission by remember(base.id) { mutableStateOf(if (current == null) "" else num(current)) }
-        var from by remember(base.id) { mutableStateOf(todayKey) }
-        var speed by remember(base.id) { mutableStateOf(num(base.typicalSpeedKmh)) }
-        var perVehicle by remember(base.id) { mutableStateOf(base.perVehicle) }
-        var shift by remember(base.id) { mutableStateOf(base.shiftByDefault) }
-        var error by remember(base.id) { mutableStateOf<String?>(null) }
+
+    editing?.let { raw ->
+        val current = if (isNew) raw else PresetVersions.at(raw, vm.versionHistory, todayKey)
+        var name by remember(raw.id) { mutableStateOf(current.name) }
+        var emission by remember(raw.id) { mutableStateOf(if (isNew) "" else num(current.emissionGPerKm)) }
+        var speed by remember(raw.id) { mutableStateOf(num(current.typicalSpeedKmh)) }
+        var perVehicle by remember(raw.id) { mutableStateOf(current.perVehicle) }
+        var shift by remember(raw.id) { mutableStateOf(current.shiftByDefault) }
+        var from by remember(raw.id) { mutableStateOf(LocalDate.now()) }
+        var pickDate by remember(raw.id) { mutableStateOf(false) }
+        var error by remember(raw.id) { mutableStateOf<String?>(null) }
+        val built = PresetForm.build(current, name, emission, speed, perVehicle, shift)
+        val changed = !isNew && built is PresetForm.Result.Ok && !PresetVersions.sameValues(built.preset, current)
         AlertDialog(
             onDismissRequest = { editing = null },
-            title = { Text(if (isNew) "New mode" else "Edit ${base.name}") },
+            title = { Text(if (isNew) "New mode" else "Edit ${current.name}") },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true)
                     OutlinedTextField(
                         emission, { emission = it }, label = { Text("CO₂ (g per km)") }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    )
-                    val changed = current != null && emission.trim().replace(',', '.').toDoubleOrNull().let { it != null && it != current }
-                    if (changed) OutlinedTextField(
-                        from, { from = it }, label = { Text("CO₂ change applies from (yyyy-MM-dd)") }, singleLine = true,
-                        supportingText = { Text("Trips before this date keep ${num(current!!)} g/km.") },
                     )
                     OutlinedTextField(
                         speed, { speed = it }, label = { Text("Typical speed (km/h)") }, singleLine = true,
@@ -167,23 +200,20 @@ fun PresetsScreen(vm: DayViewModel, onDismiss: () -> Unit) {
                         Checkbox(shift, { shift = it })
                         Text("Counts in modal shift by default")
                     }
+                    if (changed) {
+                        OutlinedButton(onClick = { pickDate = true }, modifier = Modifier.fillMaxWidth()) { Text("Applies from: $from") }
+                        Text("Trips before this date keep the current values.", style = MaterialTheme.typography.bodySmall)
+                    }
                     error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
-                    when (val r = PresetForm.build(base, name, emission, speed, perVehicle, shift)) {
+                    when (val r = built) {
                         is PresetForm.Result.Ok -> {
-                            if (current == null) { vm.savePreset(r.preset); editing = null }
-                            else {
-                                val date = runCatching { LocalDate.parse(from.trim()) }.getOrNull()
-                                val newEmission = r.preset.emissionGPerKm
-                                if (newEmission != current && date == null) { error = "Enter the date as yyyy-MM-dd."; return@TextButton }
-                                // the factor stored in the preset is the one from before the first change: it stays
-                                vm.savePreset(r.preset.copy(emissionGPerKm = base.emissionGPerKm))
-                                if (newEmission != current) vm.changeFactor(base.id, date.toString(), newEmission)
-                                editing = null
-                            }
+                            if (isNew) vm.savePreset(r.preset)
+                            else if (changed) vm.changeVersion(r.preset, from.toString())
+                            editing = null
                         }
                         is PresetForm.Result.Error -> error = r.message
                     }
@@ -191,5 +221,18 @@ fun PresetsScreen(vm: DayViewModel, onDismiss: () -> Unit) {
             },
             dismissButton = { TextButton(onClick = { editing = null }) { Text("Cancel") } },
         )
+        if (pickDate) {
+            val state = rememberDatePickerState(initialSelectedDateMillis = from.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli())
+            DatePickerDialog(
+                onDismissRequest = { pickDate = false },
+                confirmButton = {
+                    TextButton(onClick = {
+                        state.selectedDateMillis?.let { from = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
+                        pickDate = false
+                    }) { Text("OK") }
+                },
+                dismissButton = { TextButton(onClick = { pickDate = false }) { Text("Cancel") } },
+            ) { DatePicker(state) }
+        }
     }
 }

@@ -15,9 +15,9 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import com.movepulse.data.DefaultPresets
 import com.movepulse.data.MockData
-import com.movepulse.data.PresetFactor
+import com.movepulse.data.PresetVersion
 import com.movepulse.data.TransportPreset
-import com.movepulse.domain.PresetFactors
+import com.movepulse.domain.PresetVersions
 import com.movepulse.data.TripSegment
 import com.movepulse.domain.Calculations
 import com.movepulse.data.AppSettings
@@ -45,12 +45,12 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
     var allPresets by mutableStateOf(DefaultPresets.all)
         private set
 
-    /** Every change of a CO₂ factor (see PresetFactor). */
-    var factorHistory by mutableStateOf<List<PresetFactor>>(emptyList())
+    /** Every change of a CO₂ factor (see PresetVersion). */
+    var versionHistory by mutableStateOf<List<PresetVersion>>(emptyList())
         private set
 
-    /** The presets offered in the selectors. */
-    val presets get() = allPresets.filter { !it.hidden }
+    /** The presets offered in the selectors, as they were on the shown day. */
+    val presets get() = allPresets.filter { !it.hidden }.map { PresetVersions.at(it, versionHistory, date.toString()) }
     private val db = AppDatabase.get(application)
     private val dateKey get() = date.toString()
     private var points: List<LocationPoint> = emptyList()
@@ -78,10 +78,10 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
     private var validatedSnapshot by mutableStateOf<List<TripSegment>?>(null)
     val isValidated get() = validatedSnapshot == segments
 
-    val summary: DaySummary get() = DayValidation.summarize(segments, allPresets, factorHistory)
+    val summary: DaySummary get() = DayValidation.summarize(segments, allPresets, versionHistory)
 
 
-    fun segmentCo2(seg: TripSegment) = DayValidation.segmentCo2(seg, PresetFactors.at(preset(seg.presetId), factorHistory, seg.dayDate))
+    fun segmentCo2(seg: TripSegment) = DayValidation.segmentCo2(seg, preset(seg.presetId))
 
     /** Validates the day if it has no issue; returns whether it succeeded. */
     fun validateDay(): Boolean {
@@ -100,7 +100,7 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             db.presetDao().insertAll(DefaultPresets.all)
             allPresets = db.presetDao().all()
-            factorHistory = db.presetDao().factors()
+            versionHistory = db.presetDao().versions()
             loadDay(date)
             val st = db.settingsDao().get() ?: AppSettings().also { db.settingsDao().save(it) }
             reminderHour = st.reminderHour
@@ -161,7 +161,7 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             save(dateKey, segments, validatedSnapshot)
             history = DayHistory.build(
-                db.segmentDao().all(), db.dayDao().all(), db.pointDao().days(), allPresets, LocalDate.now(), factorHistory,
+                db.segmentDao().all(), db.dayDao().all(), db.pointDao().days(), allPresets, LocalDate.now(), versionHistory,
             )
         }
     }
@@ -254,7 +254,8 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
         viewStartMin = (anchor - centroidX / newPpm - panX / newPpm).coerceIn(0f, 1440f - newVisible)
     }
 
-    fun preset(id: String) = allPresets.first { it.id == id }
+    /** A mode as it was on the shown day (name, factor, speed, options). */
+    fun preset(id: String) = PresetVersions.at(allPresets.first { it.id == id }, versionHistory, date.toString())
 
     /** Saves a new or edited preset (CO₂ is computed from the preset when shown, so past trips follow the change). */
     fun savePreset(p: TransportPreset) {
@@ -264,18 +265,27 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** Records that [presetId] emits [emissionGPerKm] from [validFrom] (yyyy-MM-dd); the past keeps its factor. */
-    fun changeFactor(presetId: String, validFrom: String, emissionGPerKm: Double) {
+    /** Records that the mode [p] has these values from [validFrom] (yyyy-MM-dd); earlier days keep what they had. */
+    fun changeVersion(p: TransportPreset, validFrom: String) {
         viewModelScope.launch {
-            db.presetDao().upsertFactor(PresetFactor(presetId, validFrom, emissionGPerKm, System.currentTimeMillis()))
-            factorHistory = db.presetDao().factors()
+            db.presetDao().upsertVersion(PresetVersions.versionOf(p, validFrom, System.currentTimeMillis()))
+            versionHistory = db.presetDao().versions()
         }
     }
 
-    fun removeFactorChange(presetId: String, validFrom: String) {
+    fun removeVersion(presetId: String, validFrom: String) {
         viewModelScope.launch {
-            db.presetDao().deleteFactor(presetId, validFrom)
-            factorHistory = db.presetDao().factors()
+            db.presetDao().deleteVersion(presetId, validFrom)
+            versionHistory = db.presetDao().versions()
+        }
+    }
+
+    /** The days (yyyy-MM-dd, oldest first) that have trips using the mode, and how many trips. */
+    fun presetUsage(id: String, onResult: (List<String>, Int) -> Unit) {
+        viewModelScope.launch {
+            save(dateKey, segments, validatedSnapshot)
+            val used = db.segmentDao().all().filter { it.presetId == id }
+            onResult(used.map { it.dayDate }.distinct().sorted(), used.size)
         }
     }
 
@@ -288,10 +298,10 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
             if (DefaultPresets.isBuiltIn(id)) { onDone("Built-in modes cannot be deleted, only hidden."); return@launch }
             save(dateKey, segments, validatedSnapshot)
             val used = db.segmentDao().all().count { it.presetId == id }
-            if (used > 0) { onDone("$used trip(s) still use this mode. Change their mode first, or hide it instead."); return@launch }
+            if (used > 0) { onDone("$used trip(s) still use this mode."); return@launch }
             db.presetDao().delete(id)
             allPresets = db.presetDao().all()
-            factorHistory = db.presetDao().factors()
+            versionHistory = db.presetDao().versions()
             onDone(null)
         }
     }

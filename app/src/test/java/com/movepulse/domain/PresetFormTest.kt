@@ -51,15 +51,18 @@ class PresetFormTest {
     }
 }
 
-class PresetFactorHistoryTest {
+private fun ver(p: com.movepulse.data.TransportPreset, from: String, emission: Double, name: String = p.name, speed: Double = p.typicalSpeedKmh) =
+    com.movepulse.data.PresetVersion(p.id, from, name, emission, speed, p.perVehicle, p.shiftByDefault, 1L)
+
+class PresetVersionHistoryTest {
     private val car = DefaultPresets.all.first { it.id == DefaultPresets.MY_CAR }
     private fun seg(day: String, km: Double = 10.0) = TripSegment(dayDate = day, startMillis = 0, endMillis = 1000, distanceKm = km, presetId = car.id)
-    private val history = listOf(com.movepulse.data.PresetFactor(car.id, "2026-12-10", 0.0, 1L))
+    private val history = listOf(ver(car, "2026-12-10", 0.0))
 
     @Test fun beforeTheChangeTheOldFactorAppliesAfterTheNewOne() {
-        assertEquals(120.0, PresetFactors.emissionAt(car, history, "2026-12-09"), 0.0)
-        assertEquals(0.0, PresetFactors.emissionAt(car, history, "2026-12-10"), 0.0)
-        assertEquals(0.0, PresetFactors.emissionAt(car, history, "2027-03-01"), 0.0)
+        assertEquals(120.0, PresetVersions.emissionAt(car, history, "2026-12-09"), 0.0)
+        assertEquals(0.0, PresetVersions.emissionAt(car, history, "2026-12-10"), 0.0)
+        assertEquals(0.0, PresetVersions.emissionAt(car, history, "2027-03-01"), 0.0)
     }
 
     @Test fun summariesUseTheFactorOfEachDay() {
@@ -79,13 +82,34 @@ class PresetFactorHistoryTest {
 
     @Test fun otherModesAreNotAffected() {
         val tgv = DefaultPresets.all.first { it.id == DefaultPresets.TGV }
-        assertEquals(tgv.emissionGPerKm, PresetFactors.emissionAt(tgv, history, "2027-01-01"), 0.0)
+        assertEquals(tgv.emissionGPerKm, PresetVersions.emissionAt(tgv, history, "2027-01-01"), 0.0)
     }
 
     @Test fun twoChangesAreOrderedByDate() {
-        val h = history + com.movepulse.data.PresetFactor(car.id, "2027-01-01", 50.0, 2L)
-        assertEquals(0.0, PresetFactors.emissionAt(car, h, "2026-12-31"), 0.0)
-        assertEquals(50.0, PresetFactors.emissionAt(car, h, "2027-01-01"), 0.0)
-        assertEquals(listOf("2026-12-10", "2027-01-01"), PresetFactors.changes(car, h).map { it.validFrom })
+        val h = history + ver(car, "2027-01-01", 50.0)
+        assertEquals(0.0, PresetVersions.emissionAt(car, h, "2026-12-31"), 0.0)
+        assertEquals(50.0, PresetVersions.emissionAt(car, h, "2027-01-01"), 0.0)
+        assertEquals(listOf("2026-12-10", "2027-01-01"), PresetVersions.changes(car, h).map { it.validFrom })
+    }
+
+    @Test fun nameAndSpeedAreVersionedToo() {
+        val h = listOf(ver(car, "2026-12-10", 0.0, name = "Electric car", speed = 70.0))
+        val before = PresetVersions.at(car, h, "2026-12-09"); val after = PresetVersions.at(car, h, "2026-12-10")
+        assertEquals("My car", before.name); assertEquals(60.0, before.typicalSpeedKmh, 0.0)
+        assertEquals("Electric car", after.name); assertEquals(70.0, after.typicalSpeedKmh, 0.0)
+        assertEquals(car.id, after.id)
+    }
+
+    @Test fun dayAndPeriodSummariesShowTheNameOfThatPeriod() {
+        val h = listOf(ver(car, "2026-12-10", 0.0, name = "Electric car"))
+        val old = TripSegment(dayDate = "2026-12-09", startMillis = 0, endMillis = 1000, distanceKm = 1.0, presetId = car.id)
+        assertEquals("My car", DayValidation.summarize(listOf(old), DefaultPresets.all, h).byPreset.single().preset.name)
+        assertEquals("Electric car", DayValidation.summarize(listOf(old.copy(dayDate = "2026-12-11")), DefaultPresets.all, h).byPreset.single().preset.name)
+    }
+
+    @Test fun sameValuesIgnoresVisibilityOnly() {
+        assertTrue(PresetVersions.sameValues(car, car.copy(hidden = true)))
+        assertTrue(!PresetVersions.sameValues(car, car.copy(name = "x")))
+        assertTrue(!PresetVersions.sameValues(car, car.copy(typicalSpeedKmh = 61.0)))
     }
 }

@@ -44,18 +44,22 @@ data class TransportPreset(
 )
 
 /**
- * A change of the CO₂ factor of a mode: from [validFrom] (a local date, yyyy-MM-dd) the factor is [emissionGPerKm].
- * Before the first change, the factor stored in the preset itself applies.
+ * A version of a mode: from [validFrom] (a local date, yyyy-MM-dd) it has this name, CO₂ factor, typical speed and options.
+ * Before the first version, the values stored in the preset itself apply. Trips use the version of their day.
  */
 @Entity(
-    tableName = "preset_factor",
+    tableName = "preset_version",
     primaryKeys = ["presetId", "validFrom"],
     foreignKeys = [ForeignKey(TransportPreset::class, ["id"], ["presetId"], onDelete = ForeignKey.CASCADE)],
 )
-data class PresetFactor(
+data class PresetVersion(
     val presetId: String,
     val validFrom: String,
+    val name: String,
     val emissionGPerKm: Double,
+    val typicalSpeedKmh: Double,
+    val perVehicle: Boolean,
+    val shiftByDefault: Boolean,
     /** When the edit was made (for the history view). */
     val changedAtMillis: Long,
 )

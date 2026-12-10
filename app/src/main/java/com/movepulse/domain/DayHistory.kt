@@ -1,7 +1,7 @@
 package com.movepulse.domain
 
 import com.movepulse.data.DayRecord
-import com.movepulse.data.PresetFactor
+import com.movepulse.data.PresetVersion
 import com.movepulse.data.TransportPreset
 import com.movepulse.data.TripSegment
 import java.time.LocalDate
@@ -27,7 +27,7 @@ object DayHistory {
         pointDates: Collection<String>,
         presets: List<TransportPreset>,
         today: LocalDate,
-        factors: List<PresetFactor> = emptyList(),
+        factors: List<PresetVersion> = emptyList(),
     ): List<DayListItem> {
         val byId = presets.associateBy { it.id }
         val segsByDay = segments.groupBy { it.dayDate }
@@ -41,7 +41,7 @@ object DayHistory {
                 date = date,
                 segmentCount = segs.size,
                 km = segs.sumOf { it.distanceKm },
-                co2Grams = segs.sumOf { s -> byId[s.presetId]?.let { DayValidation.segmentCo2(s, PresetFactors.at(it, factors, s.dayDate)) } ?: 0.0 },
+                co2Grams = segs.sumOf { s -> byId[s.presetId]?.let { DayValidation.segmentCo2(s, PresetVersions.at(it, factors, s.dayDate)) } ?: 0.0 },
                 validated = key in validated,
                 hasPoints = key in points,
             )
