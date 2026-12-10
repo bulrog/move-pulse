@@ -57,6 +57,8 @@ data class TripSegment(
     val presetId: String,
     val passengers: Int = 1,
     val manual: Boolean = false,
+    /** The user says this trip replaced a car trip: only then does it count in the modal-shift summary. Off by default. */
+    val countsAsModalShift: Boolean = false,
 ) {
     init {
         require(startMillis < endMillis) { "start must be < end" }

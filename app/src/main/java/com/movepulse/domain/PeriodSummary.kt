@@ -13,7 +13,7 @@ enum class PeriodKind { WEEK, MONTH, ALL }
 data class ModeTotal(val preset: TransportPreset, val km: Double, val minutes: Long, val co2Grams: Double)
 
 /**
- * What modal shift saved: for every trip that replaced the car, the CO₂ the same distance would have emitted
+ * What modal shift saved: for every trip the user marked as replacing the car ([TripSegment.countsAsModalShift]), the CO₂ the same distance would have emitted
  * in [CAR_PRESET] with one person ([carCo2Grams]) compared with what was really emitted ([actualCo2Grams]).
  */
 data class ModalShift(val km: Double, val carCo2Grams: Double, val actualCo2Grams: Double) {
@@ -42,7 +42,7 @@ object PeriodSummaries {
     /** The car used as reference: yours, alone. */
     const val CAR_PRESET = DefaultPresets.MY_CAR
 
-    /** Does a trip in this mode count as replacing the car? Not cars themselves, not the plane, and cleaner than the car. */
+    /** Can a trip in this mode count as replacing the car (and so offer the switch)? Not cars themselves, not the plane, and cleaner than the car. */
     fun replacesCar(preset: TransportPreset, car: TransportPreset): Boolean =
         preset.id != DefaultPresets.MY_CAR && preset.id != DefaultPresets.OTHER_CAR && preset.id != DefaultPresets.PLANE &&
             preset.emissionGPerKm < car.emissionGPerKm
@@ -70,7 +70,7 @@ object PeriodSummaries {
             ModeTotal(p, segs.sumOf { it.distanceKm }, segs.sumOf { (it.endMillis - it.startMillis) / 60_000 },
                 segs.sumOf { DayValidation.segmentCo2(it, p) })
         }.sortedByDescending { it.co2Grams }
-        val shifted = inRange.filter { s -> byId[s.presetId]?.let { replacesCar(it, car) } == true }
+        val shifted = inRange.filter { s -> s.countsAsModalShift && byId[s.presetId]?.let { replacesCar(it, car) } == true }
         val shiftKm = shifted.sumOf { it.distanceKm }
         val shift = ModalShift(
             km = shiftKm,

@@ -304,6 +304,10 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
         segments = segments.map { if (it.id == id) it.copy(passengers = passengers.coerceAtLeast(1)) else it }
     }
 
+    fun setCountsAsModalShift(id: Long, on: Boolean) {
+        segments = segments.map { if (it.id == id) it.copy(countsAsModalShift = on) else it }
+    }
+
     fun validate(start: Long, end: Long) = SegmentOps.validateRange(segments, start, end)
 
     fun gpsDistanceKm(start: Long, end: Long) = SegmentOps.gpsDistanceKm(points, start, end)

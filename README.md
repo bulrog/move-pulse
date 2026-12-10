@@ -112,12 +112,13 @@ Status legend: ✅ done · 🚧 in progress · ⬜ not started
      - ✅ "Detect trips" / "Re-detect from GPS" / "Reset today" apply to the **day shown** (a day recorded but never opened can be analysed afterwards).
      - ✅ Checked on the phone: previous / next, the list of days and returning to today keep each day's data.
    - ✅ **5b. Summaries** (*Stats* button): week, month or all-time totals (km, minutes and CO₂ per mode), and what **modal shift avoided**.
-     - A trip counts as *replacing the car* when it is not by car or plane and emits less than the car per km (walking, running, bike, trains).
+     - A trip counts only when **you switch on “Count in modal shift”** in its edit sheet (off by default, offered for walking, running, bike and trains, i.e. modes that are not car or plane and emit less than the car per km). A jog for exercise therefore stays out unless you decide otherwise. The switch is lost when trips are re-detected from GPS (manual edits are lost).
      - Avoided CO₂ = distance of those trips × the emission of **my car, alone** (120 g/km) − what they really emitted. It is shown in grams and as "**+X %** more CO₂ than you emitted in the period if you had gone by car", plus the reduction compared with doing all of those trips by car.
-     - All days are counted, validated or not (the screen says how many are validated; see 5e). Known limit: a run or a walk done for exercise, with no car trip behind it, still counts as avoided; the reference car is not editable until 5c.
+     - All days are counted, validated or not (the screen says how many are validated; see 5e). Known limit: the reference car is not editable until 5c.
    - ⬜ **5c. Preset editing**: change the CO₂ factor, the typical speed and the name of a preset; add or hide presets (a changed factor only affects new computations; segments keep their preset id).
    - ⬜ **5d. Export** (JSON / CSV) of segments and day summaries through the Android share sheet, without coordinates unless the user asks for them.
    - ⬜ **5e. Rethink "Validate day"** (to review before building on it): today it only marks the day as confirmed (✓ in the list of days) and is cleared by any edit; nothing depends on it. To decide: should it lock the day, and should summaries (5b) and export (5d) count only validated days, or all days with a mention for the others?
+     - Planned decision for the summaries: a small **switch on the Stats screen, “validated days only” / “all days”** (all days by default), so the user can see the results on validated days only or on everything. Not implemented yet.
 6. ⬜ **Step 6 — Reliable background recording**
    - Today the tracking service survives a swipe from the recent-apps list, but it is **not restarted after a phone reboot** (only the reminder is), and there is no way to check from the app that it is recording.
    - ⬜ Persist the "tracking enabled" setting and restart the location service automatically at boot.

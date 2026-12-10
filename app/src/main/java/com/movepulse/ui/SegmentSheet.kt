@@ -29,6 +29,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.movepulse.domain.Calculations
+import com.movepulse.domain.PeriodSummaries
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Switch
 import com.movepulse.domain.SegmentOps
 import java.util.Locale
 
@@ -92,6 +95,15 @@ fun SegmentSheet(vm: DayViewModel, segmentId: Long, onDismiss: () -> Unit) {
                     OutlinedButton(onClick = { vm.setPassengers(seg.id, seg.passengers - 1) }, enabled = seg.passengers > 1) { Text("−") }
                     Text("${seg.passengers}", style = MaterialTheme.typography.titleMedium)
                     OutlinedButton(onClick = { vm.setPassengers(seg.id, seg.passengers + 1) }) { Text("+") }
+                }
+            }
+            if (PeriodSummaries.replacesCar(preset, vm.preset(PeriodSummaries.CAR_PRESET))) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Count in modal shift")
+                        Text("This trip replaced a car trip (used in the Stats summary).", style = MaterialTheme.typography.bodySmall)
+                    }
+                    Switch(checked = seg.countsAsModalShift, onCheckedChange = { vm.setCountsAsModalShift(seg.id, it) })
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
