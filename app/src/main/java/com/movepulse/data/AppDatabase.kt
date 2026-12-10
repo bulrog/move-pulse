@@ -24,6 +24,15 @@ interface PresetDao {
 
     @Query("DELETE FROM transport_preset WHERE id = :id")
     suspend fun delete(id: String)
+
+    @Query("SELECT * FROM preset_factor ORDER BY presetId, validFrom")
+    suspend fun factors(): List<PresetFactor>
+
+    @Upsert
+    suspend fun upsertFactor(f: PresetFactor)
+
+    @Query("DELETE FROM preset_factor WHERE presetId = :presetId AND validFrom = :validFrom")
+    suspend fun deleteFactor(presetId: String, validFrom: String)
 }
 
 @Dao
@@ -87,8 +96,8 @@ abstract class SegmentDao {
 }
 
 @Database(
-    entities = [DayRecord::class, LocationPoint::class, TripSegment::class, TransportPreset::class, AppSettings::class],
-    version = 4,
+    entities = [DayRecord::class, LocationPoint::class, TripSegment::class, TransportPreset::class, AppSettings::class, PresetFactor::class],
+    version = 5,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -130,11 +139,18 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** History of the CO₂ factor of each mode (a change applies from a date, the past keeps its factor). */
+        private val MIGRATION_4_5 = object : androidx.room.migration.Migration(4, 5) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `preset_factor` (`presetId` TEXT NOT NULL, `validFrom` TEXT NOT NULL, `emissionGPerKm` REAL NOT NULL, `changedAtMillis` INTEGER NOT NULL, PRIMARY KEY(`presetId`, `validFrom`), FOREIGN KEY(`presetId`) REFERENCES `transport_preset`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
+            }
+        }
+
         @Volatile private var instance: AppDatabase? = null
 
         fun get(context: Context): AppDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "movepulse.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .build().also { instance = it }
         }
     }

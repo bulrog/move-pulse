@@ -33,7 +33,11 @@ import androidx.compose.ui.window.DialogProperties
 import com.movepulse.data.DefaultPresets
 import com.movepulse.data.TransportPreset
 import com.movepulse.domain.PresetForm
+import java.text.SimpleDateFormat
+import java.time.LocalDate
+import java.util.Date
 import java.util.Locale
+import com.movepulse.domain.PresetFactors
 
 private fun num(v: Double) = if (v == v.toLong().toDouble()) v.toLong().toString() else String.format(Locale.US, "%.1f", v)
 
@@ -45,6 +49,8 @@ fun PresetsScreen(vm: DayViewModel, onDismiss: () -> Unit) {
     var isNew by remember { mutableStateOf(false) }
     var toDelete by remember { mutableStateOf<TransportPreset?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
+    var historyOf by remember { mutableStateOf<TransportPreset?>(null) }
+    val todayKey = LocalDate.now().toString()
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
@@ -55,7 +61,7 @@ fun PresetsScreen(vm: DayViewModel, onDismiss: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    "CO₂ is computed from these values when shown, so a change also updates past trips and the summaries. " +
+                    "A change of the CO₂ factor applies from a date you choose: earlier trips keep the factor they had (see History). " +
                         "A hidden mode is no longer offered, but trips that use it keep it.",
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -63,12 +69,13 @@ fun PresetsScreen(vm: DayViewModel, onDismiss: () -> Unit) {
                     Column(Modifier.fillMaxWidth()) {
                         Text(p.name + if (p.hidden) "  (hidden)" else "", style = MaterialTheme.typography.titleSmall)
                         Text(
-                            "${num(p.emissionGPerKm)} g CO₂/km" + (if (p.perVehicle) " per vehicle (÷ passengers)" else " per person") +
+                            "${num(PresetFactors.emissionAt(p, vm.factorHistory, todayKey))} g CO₂/km" + (if (p.perVehicle) " per vehicle (÷ passengers)" else " per person") +
                                 " · typical ${num(p.typicalSpeedKmh)} km/h" + (if (p.shiftByDefault) " · counts in modal shift" else ""),
                             style = MaterialTheme.typography.bodySmall,
                         )
                         Row {
                             TextButton(onClick = { isNew = false; editing = p }) { Text("Edit") }
+                            TextButton(onClick = { historyOf = p }) { Text("History") }
                             if (!DefaultPresets.isBuiltIn(p.id)) TextButton(onClick = { toDelete = p }) { Text("Delete") }
                             if (p.id != DefaultPresets.MY_CAR) {
                                 TextButton(onClick = { vm.savePreset(p.copy(hidden = !p.hidden)) }) { Text(if (p.hidden) "Show" else "Hide") }
@@ -88,6 +95,31 @@ fun PresetsScreen(vm: DayViewModel, onDismiss: () -> Unit) {
             }
         }
     }
+    historyOf?.let { p ->
+        val changes = PresetFactors.changes(p, vm.factorHistory)
+        val fmt = remember { SimpleDateFormat("d MMM yyyy HH:mm", Locale.getDefault()) }
+        AlertDialog(
+            onDismissRequest = { historyOf = null },
+            title = { Text("${p.name}: CO₂ history") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        (if (changes.isEmpty()) "Always" else "Until ${changes.first().validFrom}") + ": ${num(p.emissionGPerKm)} g/km",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    changes.forEach { c ->
+                        Column {
+                            Text("From ${c.validFrom}: ${num(c.emissionGPerKm)} g/km", style = MaterialTheme.typography.bodyMedium)
+                            Text("edited on ${fmt.format(Date(c.changedAtMillis))}", style = MaterialTheme.typography.bodySmall)
+                            TextButton(onClick = { vm.removeFactorChange(p.id, c.validFrom) }) { Text("Remove this change") }
+                        }
+                    }
+                    if (changes.isEmpty()) Text("No change recorded yet.", style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            confirmButton = { TextButton(onClick = { historyOf = null }) { Text("Close") } },
+        )
+    }
     toDelete?.let { p ->
         AlertDialog(
             onDismissRequest = { toDelete = null },
@@ -101,7 +133,9 @@ fun PresetsScreen(vm: DayViewModel, onDismiss: () -> Unit) {
     }
     editing?.let { base ->
         var name by remember(base.id) { mutableStateOf(base.name) }
-        var emission by remember(base.id) { mutableStateOf(if (isNew) "" else num(base.emissionGPerKm)) }
+        val current = if (isNew) null else PresetFactors.emissionAt(base, vm.factorHistory, todayKey)
+        var emission by remember(base.id) { mutableStateOf(if (current == null) "" else num(current)) }
+        var from by remember(base.id) { mutableStateOf(todayKey) }
         var speed by remember(base.id) { mutableStateOf(num(base.typicalSpeedKmh)) }
         var perVehicle by remember(base.id) { mutableStateOf(base.perVehicle) }
         var shift by remember(base.id) { mutableStateOf(base.shiftByDefault) }
@@ -115,6 +149,11 @@ fun PresetsScreen(vm: DayViewModel, onDismiss: () -> Unit) {
                     OutlinedTextField(
                         emission, { emission = it }, label = { Text("CO₂ (g per km)") }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    )
+                    val changed = current != null && emission.trim().replace(',', '.').toDoubleOrNull().let { it != null && it != current }
+                    if (changed) OutlinedTextField(
+                        from, { from = it }, label = { Text("CO₂ change applies from (yyyy-MM-dd)") }, singleLine = true,
+                        supportingText = { Text("Trips before this date keep ${num(current!!)} g/km.") },
                     )
                     OutlinedTextField(
                         speed, { speed = it }, label = { Text("Typical speed (km/h)") }, singleLine = true,
@@ -134,7 +173,18 @@ fun PresetsScreen(vm: DayViewModel, onDismiss: () -> Unit) {
             confirmButton = {
                 TextButton(onClick = {
                     when (val r = PresetForm.build(base, name, emission, speed, perVehicle, shift)) {
-                        is PresetForm.Result.Ok -> { vm.savePreset(r.preset); editing = null }
+                        is PresetForm.Result.Ok -> {
+                            if (current == null) { vm.savePreset(r.preset); editing = null }
+                            else {
+                                val date = runCatching { LocalDate.parse(from.trim()) }.getOrNull()
+                                val newEmission = r.preset.emissionGPerKm
+                                if (newEmission != current && date == null) { error = "Enter the date as yyyy-MM-dd."; return@TextButton }
+                                // the factor stored in the preset is the one from before the first change: it stays
+                                vm.savePreset(r.preset.copy(emissionGPerKm = base.emissionGPerKm))
+                                if (newEmission != current) vm.changeFactor(base.id, date.toString(), newEmission)
+                                editing = null
+                            }
+                        }
                         is PresetForm.Result.Error -> error = r.message
                     }
                 }) { Text("Save") }

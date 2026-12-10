@@ -49,8 +49,8 @@ fun SummaryScreen(vm: DayViewModel, onDismiss: () -> Unit) {
     var anchor by remember { mutableStateOf(LocalDate.now()) }
     val today = LocalDate.now()
     val range = PeriodSummaries.range(kind, anchor)
-    val summary = remember(vm.allSegments, vm.allPresets, vm.validatedDates, kind, anchor) {
-        PeriodSummaries.build(vm.allSegments, vm.allPresets, vm.validatedDates, range)
+    val summary = remember(vm.allSegments, vm.allPresets, vm.factorHistory, vm.validatedDates, kind, anchor) {
+        PeriodSummaries.build(vm.allSegments, vm.allPresets, vm.validatedDates, range, vm.factorHistory)
     }
     fun step(d: Long) { anchor = if (kind == PeriodKind.WEEK) anchor.plusWeeks(d) else anchor.plusMonths(d) }
     val title = when (kind) {

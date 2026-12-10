@@ -50,3 +50,42 @@ class PresetFormTest {
         assertTrue(car.emissionGPerKm > scooter.emissionGPerKm)
     }
 }
+
+class PresetFactorHistoryTest {
+    private val car = DefaultPresets.all.first { it.id == DefaultPresets.MY_CAR }
+    private fun seg(day: String, km: Double = 10.0) = TripSegment(dayDate = day, startMillis = 0, endMillis = 1000, distanceKm = km, presetId = car.id)
+    private val history = listOf(com.movepulse.data.PresetFactor(car.id, "2026-12-10", 0.0, 1L))
+
+    @Test fun beforeTheChangeTheOldFactorAppliesAfterTheNewOne() {
+        assertEquals(120.0, PresetFactors.emissionAt(car, history, "2026-12-09"), 0.0)
+        assertEquals(0.0, PresetFactors.emissionAt(car, history, "2026-12-10"), 0.0)
+        assertEquals(0.0, PresetFactors.emissionAt(car, history, "2027-03-01"), 0.0)
+    }
+
+    @Test fun summariesUseTheFactorOfEachDay() {
+        val segs = listOf(seg("2026-12-09"), seg("2026-12-11"))
+        val s = DayValidation.summarize(segs.take(1), DefaultPresets.all, history)
+        assertEquals(1200.0, s.totalCo2Grams, 1e-9)
+        val p = PeriodSummaries.build(segs, DefaultPresets.all, emptySet(), null, history)
+        assertEquals(1200.0, p.co2Grams, 1e-9)   // only the first trip emits
+    }
+
+    @Test fun theModalShiftReferenceFollowsTheCarFactorOfThatDay() {
+        val walk = TripSegment(dayDate = "2026-12-09", startMillis = 0, endMillis = 1000, distanceKm = 1.0, presetId = DefaultPresets.WALK)
+        val walkLater = walk.copy(dayDate = "2026-12-11")
+        val p = PeriodSummaries.build(listOf(walk, walkLater), DefaultPresets.all, emptySet(), null, history)
+        assertEquals(120.0, p.shift.carCo2Grams, 1e-9)   // before: 120 g; after: the car emits 0, nothing to avoid
+    }
+
+    @Test fun otherModesAreNotAffected() {
+        val tgv = DefaultPresets.all.first { it.id == DefaultPresets.TGV }
+        assertEquals(tgv.emissionGPerKm, PresetFactors.emissionAt(tgv, history, "2027-01-01"), 0.0)
+    }
+
+    @Test fun twoChangesAreOrderedByDate() {
+        val h = history + com.movepulse.data.PresetFactor(car.id, "2027-01-01", 50.0, 2L)
+        assertEquals(0.0, PresetFactors.emissionAt(car, h, "2026-12-31"), 0.0)
+        assertEquals(50.0, PresetFactors.emissionAt(car, h, "2027-01-01"), 0.0)
+        assertEquals(listOf("2026-12-10", "2027-01-01"), PresetFactors.changes(car, h).map { it.validFrom })
+    }
+}

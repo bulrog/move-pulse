@@ -43,6 +43,23 @@ data class TransportPreset(
     val shiftByDefault: Boolean = false,
 )
 
+/**
+ * A change of the CO₂ factor of a mode: from [validFrom] (a local date, yyyy-MM-dd) the factor is [emissionGPerKm].
+ * Before the first change, the factor stored in the preset itself applies.
+ */
+@Entity(
+    tableName = "preset_factor",
+    primaryKeys = ["presetId", "validFrom"],
+    foreignKeys = [ForeignKey(TransportPreset::class, ["id"], ["presetId"], onDelete = ForeignKey.CASCADE)],
+)
+data class PresetFactor(
+    val presetId: String,
+    val validFrom: String,
+    val emissionGPerKm: Double,
+    /** When the edit was made (for the history view). */
+    val changedAtMillis: Long,
+)
+
 /** Trip segment, either auto-detected or added manually. */
 @Entity(
     tableName = "trip_segment",

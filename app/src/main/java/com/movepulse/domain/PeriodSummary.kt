@@ -1,6 +1,7 @@
 package com.movepulse.domain
 
 import com.movepulse.data.DefaultPresets
+import com.movepulse.data.PresetFactor
 import com.movepulse.data.TransportPreset
 import com.movepulse.data.TripSegment
 import java.time.DayOfWeek
@@ -14,7 +15,7 @@ data class ModeTotal(val preset: TransportPreset, val km: Double, val minutes: L
 
 /**
  * What modal shift saved: for every trip counted as replacing the car ([PeriodSummaries.counts]), the CO₂ the same distance would have emitted
- * in [CAR_PRESET] with one person ([carCo2Grams]) compared with what was really emitted ([actualCo2Grams]).
+ * in [CAR_PRESET] (with the factor it had that day) with one person ([carCo2Grams]) compared with what was really emitted ([actualCo2Grams]).
  */
 data class ModalShift(val km: Double, val carCo2Grams: Double, val actualCo2Grams: Double) {
     val avoidedGrams get() = carCo2Grams - actualCo2Grams
@@ -63,6 +64,7 @@ object PeriodSummaries {
         presets: List<TransportPreset>,
         validatedDates: Set<String>,
         range: ClosedRange<LocalDate>?,
+        history: List<PresetFactor> = emptyList(),
     ): PeriodSummary {
         val byId = presets.associateBy { it.id }
         val car = byId.getValue(CAR_PRESET)
@@ -72,14 +74,14 @@ object PeriodSummaries {
         val byMode = inRange.groupBy { it.presetId }.mapNotNull { (id, segs) ->
             val p = byId[id] ?: return@mapNotNull null
             ModeTotal(p, segs.sumOf { it.distanceKm }, segs.sumOf { (it.endMillis - it.startMillis) / 60_000 },
-                segs.sumOf { DayValidation.segmentCo2(it, p) })
+                segs.sumOf { DayValidation.segmentCo2(it, PresetFactors.at(p, history, it.dayDate)) })
         }.sortedByDescending { it.co2Grams }
         val shifted = inRange.filter { s -> byId[s.presetId]?.let { counts(s, it, car) } == true }
         val shiftKm = shifted.sumOf { it.distanceKm }
         val shift = ModalShift(
             km = shiftKm,
-            carCo2Grams = Calculations.co2Grams(car, shiftKm, 1),
-            actualCo2Grams = shifted.sumOf { s -> DayValidation.segmentCo2(s, byId.getValue(s.presetId)) },
+            carCo2Grams = shifted.sumOf { s -> Calculations.co2Grams(PresetFactors.at(car, history, s.dayDate), s.distanceKm, 1) },
+            actualCo2Grams = shifted.sumOf { s -> DayValidation.segmentCo2(s, PresetFactors.at(byId.getValue(s.presetId), history, s.dayDate)) },
         )
         val days = inRange.map { it.dayDate }.toSet()
         return PeriodSummary(

@@ -15,7 +15,9 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import com.movepulse.data.DefaultPresets
 import com.movepulse.data.MockData
+import com.movepulse.data.PresetFactor
 import com.movepulse.data.TransportPreset
+import com.movepulse.domain.PresetFactors
 import com.movepulse.data.TripSegment
 import com.movepulse.domain.Calculations
 import com.movepulse.data.AppSettings
@@ -41,6 +43,10 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
         private set
     /** Every preset, including hidden ones (trips may still use them). */
     var allPresets by mutableStateOf(DefaultPresets.all)
+        private set
+
+    /** Every change of a CO₂ factor (see PresetFactor). */
+    var factorHistory by mutableStateOf<List<PresetFactor>>(emptyList())
         private set
 
     /** The presets offered in the selectors. */
@@ -72,10 +78,10 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
     private var validatedSnapshot by mutableStateOf<List<TripSegment>?>(null)
     val isValidated get() = validatedSnapshot == segments
 
-    val summary: DaySummary get() = DayValidation.summarize(segments, allPresets)
+    val summary: DaySummary get() = DayValidation.summarize(segments, allPresets, factorHistory)
 
 
-    fun segmentCo2(seg: TripSegment) = DayValidation.segmentCo2(seg, preset(seg.presetId))
+    fun segmentCo2(seg: TripSegment) = DayValidation.segmentCo2(seg, PresetFactors.at(preset(seg.presetId), factorHistory, seg.dayDate))
 
     /** Validates the day if it has no issue; returns whether it succeeded. */
     fun validateDay(): Boolean {
@@ -94,6 +100,7 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             db.presetDao().insertAll(DefaultPresets.all)
             allPresets = db.presetDao().all()
+            factorHistory = db.presetDao().factors()
             loadDay(date)
             val st = db.settingsDao().get() ?: AppSettings().also { db.settingsDao().save(it) }
             reminderHour = st.reminderHour
@@ -154,7 +161,7 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             save(dateKey, segments, validatedSnapshot)
             history = DayHistory.build(
-                db.segmentDao().all(), db.dayDao().all(), db.pointDao().days(), allPresets, LocalDate.now(),
+                db.segmentDao().all(), db.dayDao().all(), db.pointDao().days(), allPresets, LocalDate.now(), factorHistory,
             )
         }
     }
@@ -257,6 +264,21 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Records that [presetId] emits [emissionGPerKm] from [validFrom] (yyyy-MM-dd); the past keeps its factor. */
+    fun changeFactor(presetId: String, validFrom: String, emissionGPerKm: Double) {
+        viewModelScope.launch {
+            db.presetDao().upsertFactor(PresetFactor(presetId, validFrom, emissionGPerKm, System.currentTimeMillis()))
+            factorHistory = db.presetDao().factors()
+        }
+    }
+
+    fun removeFactorChange(presetId: String, validFrom: String) {
+        viewModelScope.launch {
+            db.presetDao().deleteFactor(presetId, validFrom)
+            factorHistory = db.presetDao().factors()
+        }
+    }
+
     /**
      * Deletes a mode the user added. Built-in modes and modes still used by a trip are refused
      * (the trips would lose their mode); [onDone] receives an error message, or null when deleted.
@@ -269,6 +291,7 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
             if (used > 0) { onDone("$used trip(s) still use this mode. Change their mode first, or hide it instead."); return@launch }
             db.presetDao().delete(id)
             allPresets = db.presetDao().all()
+            factorHistory = db.presetDao().factors()
             onDone(null)
         }
     }
