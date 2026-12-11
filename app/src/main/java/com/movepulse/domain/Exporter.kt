@@ -85,7 +85,7 @@ object Exporter {
                     "\n      {\"start\": ${q(iso(r.seg.startMillis, d.zone))}, \"end\": ${q(iso(r.seg.endMillis, d.zone))}, " +
                         "\"minutes\": ${(r.seg.endMillis - r.seg.startMillis) / 60_000}, \"km\": ${exact(r.seg.distanceKm)}, " +
                         "\"modeId\": ${q(r.mode.id)}, \"mode\": ${q(r.mode.name)}, \"passengers\": ${r.seg.passengers}, " +
-                        "\"manual\": ${r.seg.manual}, \"countsInModalShift\": ${r.counts}, \"modalShiftOverride\": ${r.seg.modalShiftOverride?.toString() ?: "null"}, \"co2Grams\": ${num(r.co2)}}"
+                        "\"manual\": ${r.seg.manual}, \"countsInModalShift\": ${r.counts}, \"modalShiftOverride\": ${r.seg.modalShiftOverride?.toString() ?: "null"}, \"comment\": ${r.seg.comment?.let { q(it) } ?: "null"}, \"co2Grams\": ${num(r.co2)}}"
                 } + "\n    ]}"
         })
         sb.append("\n  ]")
@@ -107,12 +107,12 @@ object Exporter {
     fun tripsCsv(d: Data): String {
         val validated = d.days.filter { it.validated }.map { it.date }.toSet()
         return buildString {
-            append("date,start,end,minutes,km,mode_id,mode,passengers,manual,counts_in_modal_shift,co2_grams,day_validated\n")
+            append("date,start,end,minutes,km,mode_id,mode,passengers,manual,counts_in_modal_shift,co2_grams,day_validated,comment\n")
             rows(d).forEach { r ->
                 append(listOf(
                     r.seg.dayDate, iso(r.seg.startMillis, d.zone), iso(r.seg.endMillis, d.zone), ((r.seg.endMillis - r.seg.startMillis) / 60_000).toString(),
                     num(r.seg.distanceKm), r.mode.id, r.mode.name, r.seg.passengers.toString(), r.seg.manual.toString(), r.counts.toString(),
-                    num(r.co2), (r.seg.dayDate in validated).toString(),
+                    num(r.co2), (r.seg.dayDate in validated).toString(), r.seg.comment ?: "",
                 ).joinToString(",") { c(it) }).append('\n')
             }
         }

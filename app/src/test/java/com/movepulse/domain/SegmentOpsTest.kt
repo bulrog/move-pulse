@@ -52,6 +52,15 @@ class SegmentOpsTest {
         assertEquals(segments[1].distanceKm, merged[1].distanceKm, 1e-6)
     }
 
+    @Test fun commentStaysOnTheFirstHalfWhenSplittingAndIsJoinedWhenMerging() {
+        val commented = segments.toMutableList().also { it[0] = it[0].copy(comment = "A") }
+        val split = SegmentOps.split(commented, 0, 999L, points)
+        assertEquals("A", split[0].comment); assertNull(split[1].comment)
+        val second = split.toMutableList().also { it[1] = it[1].copy(comment = "B") }
+        assertEquals("A · B", SegmentOps.mergeWithNext(second, 0, points)[0].comment)
+        assertEquals("A", SegmentOps.mergeWithNext(split, 0, points)[0].comment)
+    }
+
     @Test fun tapOnEmptySpotCreatesCellAtZoomStep() {
         val dayStart = MockData.epochMillis(date, "00:00")
         val dayEnd = dayStart + 1440 * m

@@ -17,7 +17,7 @@ class ImporterTest {
     private val scooter = TransportPreset("custom_1", "E-scooter \"fast\"", 4.25, false, false, 17.5, hidden = true, shiftByDefault = true)
     private val version = PresetVersion(DefaultPresets.MY_CAR, "2026-12-10", "Electric car", 0.0, 70.0, true, false, 1_760_000_000_123)
     private val segs = listOf(
-        TripSegment(dayDate = "2026-12-09", startMillis = 1_000_123, endMillis = 1_600_123, distanceKm = 18.2839999, presetId = DefaultPresets.MY_CAR, passengers = 2, manual = false, modalShiftOverride = null),
+        TripSegment(dayDate = "2026-12-09", startMillis = 1_000_123, endMillis = 1_600_123, distanceKm = 18.2839999, presetId = DefaultPresets.MY_CAR, passengers = 2, manual = false, modalShiftOverride = null, comment = "Départ tôt, \"covoiturage\" avec Léa"),
         TripSegment(dayDate = "2026-12-09", startMillis = 2_000_000, endMillis = 2_600_000, distanceKm = 1.5, presetId = "custom_1", manual = true, modalShiftOverride = false),
         TripSegment(dayDate = "2026-12-10", startMillis = 3_000_000, endMillis = 3_600_000, distanceKm = 2.0, presetId = DefaultPresets.WALK, modalShiftOverride = true),
     )
@@ -40,6 +40,17 @@ class ImporterTest {
     @Test fun theManualModalShiftChoiceIsKeptApartFromTheDefault() {
         val r = Importer.parse(Exporter.json(data))
         assertNull(r.segments[0].modalShiftOverride); assertEquals(false, r.segments[1].modalShiftOverride); assertEquals(true, r.segments[2].modalShiftOverride)
+    }
+
+    @Test fun aTripCommentSurvivesExportAndImportAndOldFilesHaveNone() {
+        val r = Importer.parse(Exporter.json(data))
+        assertEquals("Départ tôt, \"covoiturage\" avec Léa", r.segments[0].comment)
+        assertNull(r.segments[1].comment)
+        val old = Exporter.json(data).replace(", \"comment\": null", "").replace(", \"comment\": \"Départ tôt, \\\"covoiturage\\\" avec Léa\"", "")
+        assertTrue(!old.contains("\"comment\""))
+        assertTrue(Importer.parse(old).segments.all { it.comment == null })
+        assertTrue(Exporter.tripsCsv(data).lines().first().endsWith(",comment"))
+        assertTrue(Exporter.tripsCsv(data).contains("\"Départ tôt, \"\"covoiturage\"\" avec Léa\""))
     }
 
     @Test fun anExportWithoutGpsImportsWithoutPoints() {

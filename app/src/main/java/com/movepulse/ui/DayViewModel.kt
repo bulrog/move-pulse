@@ -460,6 +460,12 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
         return PeriodSummaries.replacesCar(preset, car) && !PeriodSummaries.counts(seg, preset, car)
     }
 
+    /** Sets the optional note of a trip; blank clears it. */
+    fun setComment(id: Long, text: String) {
+        val c = text.replace(Regex("\\s+"), " ").trim().take(MAX_COMMENT).ifEmpty { null }
+        segments = segments.map { if (it.id == id) it.copy(comment = c) else it }
+    }
+
     fun setCountsAsModalShift(id: Long, on: Boolean) {
         segments = segments.map { if (it.id == id) it.copy(modalShiftOverride = on) else it }
     }
@@ -485,7 +491,8 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
         segments = SegmentOps.insertSorted(segments, seg)
     }
 
-    private companion object {
+    companion object {
         const val MIN_VISIBLE = 45f
+        const val MAX_COMMENT = 200
     }
 }

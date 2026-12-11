@@ -71,6 +71,7 @@ object Importer {
                         dayDate = date, startMillis = millis(t.getString("start")), endMillis = millis(t.getString("end")),
                         distanceKm = t.getDouble("km"), presetId = mode, passengers = t.getInt("passengers"),
                         manual = t.getBoolean("manual"), modalShiftOverride = t.nullableBool("modalShiftOverride"),
+                        comment = if (t.isNull("comment")) null else t.getString("comment").ifBlank { null },
                     )
                 }
             }

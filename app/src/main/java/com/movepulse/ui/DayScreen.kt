@@ -19,6 +19,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -196,6 +197,7 @@ private fun SegmentCard(vm: DayViewModel, seg: TripSegment) {
             Text("CO₂ ${co2(vm.segmentCo2(seg))}" +
                 if (vm.preset(seg.presetId).usesPassengers && vm.preset(seg.presetId).perVehicle) "  ·  ${seg.passengers} pers." else "",
                 style = MaterialTheme.typography.bodySmall)
+            seg.comment?.let { Text("“$it”", style = MaterialTheme.typography.bodyMedium, fontStyle = FontStyle.Italic) }
             if (excluded) Text("Not counted in modal shift", style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

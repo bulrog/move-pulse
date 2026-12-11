@@ -87,6 +87,8 @@ data class TripSegment(
      * (on for walking and bike, off for the others). See PeriodSummaries.counts.
      */
     val modalShiftOverride: Boolean? = null,
+    /** Optional free note of the user about this trip (null = none). */
+    val comment: String? = null,
 ) {
     init {
         require(startMillis < endMillis) { "start must be < end" }

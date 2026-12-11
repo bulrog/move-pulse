@@ -72,6 +72,7 @@ private fun TimelineMain(vm: DayViewModel, onSelect: (Long) -> Unit, modifier: M
                 Box(Modifier.size(10.dp).clip(CircleShape).background(presetColor(it.id)))
                 Text(it.name, style = MaterialTheme.typography.bodySmall)
             }
+            if (segments.any { it.comment != null }) Text("✎ comment (open the trip to read it)", style = MaterialTheme.typography.bodySmall)
             if (segments.any { vm.excludedFromShift(it) }) {
                 HatchSwatch(MaterialTheme.colorScheme.outline, Color.White.copy(alpha = 0.7f))
                 Text("not counted in modal shift", style = MaterialTheme.typography.bodySmall)
@@ -116,6 +117,10 @@ private fun TimelineMain(vm: DayViewModel, onSelect: (Long) -> Unit, modifier: M
                                 .hatched(vm.excludedFromShift(seg), onPresetColor(color).copy(alpha = 0.45f))
                                 .clickable { onSelect(seg.id) },
                         ) {
+                            if (seg.comment != null) Text(
+                                "✎", color = onPresetColor(color), fontSize = 12.sp,
+                                modifier = Modifier.align(Alignment.TopEnd).padding(top = 3.dp, end = 4.dp),
+                            )
                             if (pxToDp(w) > 56.dp) Column(Modifier.padding(4.dp)) {
                                 val fg = onPresetColor(color)
                                 Text(vm.preset(seg.presetId).name, color = fg, fontSize = 11.sp, maxLines = 1)

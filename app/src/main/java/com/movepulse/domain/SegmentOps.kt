@@ -101,7 +101,7 @@ object SegmentOps {
         if (s.endMillis - s.startMillis < 2 * MINUTE) return segments
         val mid = ((s.startMillis + s.endMillis) / 2 / MINUTE) * MINUTE
         val first = withRange(s, s.startMillis, mid, points)
-        val second = withRange(s.copy(id = newId), mid, s.endMillis, points)
+        val second = withRange(s.copy(id = newId, comment = null), mid, s.endMillis, points)
         return segments.toMutableList().also {
             it[i] = first
             it.add(i + 1, second)
@@ -118,6 +118,7 @@ object SegmentOps {
             endMillis = b.endMillis,
             distanceKm = gps ?: (a.distanceKm + b.distanceKm),
             manual = a.manual && b.manual,
+            comment = listOfNotNull(a.comment, b.comment).joinToString(" · ").ifEmpty { null },
         )
         return segments.toMutableList().also {
             it[i] = merged

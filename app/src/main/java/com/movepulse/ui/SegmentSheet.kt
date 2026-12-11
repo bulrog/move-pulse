@@ -106,6 +106,14 @@ fun SegmentSheet(vm: DayViewModel, segmentId: Long, onDismiss: () -> Unit) {
                     Switch(checked = PeriodSummaries.counts(seg, preset, vm.preset(PeriodSummaries.CAR_PRESET)), onCheckedChange = { vm.setCountsAsModalShift(seg.id, it) })
                 }
             }
+            var note by remember(seg.id) { mutableStateOf(seg.comment ?: "") }
+            OutlinedTextField(
+                value = note,
+                onValueChange = { t -> note = t.take(DayViewModel.MAX_COMMENT); vm.setComment(seg.id, note) },
+                label = { Text("Comment (optional)") },
+                maxLines = 3,
+                modifier = Modifier.fillMaxWidth(),
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(onClick = { vm.split(index) }, enabled = minutes >= 2) { Text("Split") }
                 TextButton(onClick = { vm.mergeWithNext(index) }, enabled = SegmentOps.isContiguous(vm.segments, index)) { Text("Merge with next") }
