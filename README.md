@@ -27,7 +27,7 @@ Taken on a phone with real recorded days (11 Dec 2026).
 
 - **Personal and local-first**: location data, segments, presets and validation state are stored locally on the phone (Room / SQLite database).
 - **End-of-day validation**: the app gathers the day's trips and offers a **consolidated view to validate**, rather than interrupting the user during their journeys.
-- **Human control over segmentation**: auto-splitting proposes a first segmentation with distance, duration and average speed, and the user can **adjust the boundaries between segments with sliders**.
+- **Human control over segmentation**: auto-splitting proposes a first segmentation with distance, duration and average speed, and the user can **adjust the start and end times of a trip with a slider** (opened from the trip, with Apply / Cancel).
 - **Simple manual catch-up**: when there is a GPS gap or something was forgotten, the user can add a segment manually with start time, end time, preset and distance.
 - **Presets and fine-grained parameters**: each segment is attached to a preset (*My car*, *Someone else's car*, *TGV*, *Diesel train*, *Bike*, *Walking*, *Plane*) with contextual parameters such as the **number of passengers**.
 
@@ -41,7 +41,7 @@ Taken on a phone with real recorded days (11 Dec 2026).
    - The user opens the view of a day (today or a previous day).
    - The app shows the **segments** detected during the day with: time range, distance (km), duration and **average speed (km/h)**.
 3. **Adjusting segments with sliders**
-   - The user can move the boundaries between adjacent segments with **sliders** (and split or merge a segment if needed).
+   - The user opens a trip and taps its start or end time to move it with a **slider** (and can split or merge a segment if needed). A time shared with the neighbouring trip moves for both.
    - Distance, duration and average speed of the affected segments are recomputed in real time.
 4. **Manually adding a segment (catch-up / GPS gap)**
    - The user can create a new segment manually by entering:
@@ -141,6 +141,7 @@ Status legend: ✅ done · 🚧 in progress · ⬜ not started
      - ✅ **Import** (⚙ → *Import data (JSON)*): reads a JSON export back. The file is fully checked first (made by MovePulse, supported version, known modes, valid dates); if anything is wrong nothing is changed and a message says why. A confirmation then states what is on the phone now and what the file holds, and that the current data will be **completely replaced** (trips, days and validations, GPS points, modes and their history, reminder time); it is done in one database transaction. Not exported, so not restored: the *Record trips (GPS)* switch (turn it on again after an import on a new phone). Only JSON can be imported (CSV is for analysis). An export made without GPS points imports without points.
    - ✅ **5e. "Validate day" and the summaries**: the *Stats* screen has a **“Validated days only” switch** (off by default, so all days are counted): on, the totals, the modal-shift figures and the mode breakdown use only the days you validated, and the screen says how many days that is. *Validate day* itself keeps its role: a confirmation mark (✓ in the list of days, included in the export and restored by the import) that is cleared by any edit of the day, so "validated" always means "unchanged since I checked it". It does **not lock** the day: editing stays possible, which simply removes the mark. Locking was considered and left out to keep the app simple.
    - ✅ **Optional comment on a trip**: a *Comment (optional)* field in the trip's edit sheet (one line of text, up to 200 characters). The list view shows it in italics under the trip; the timeline marks a commented block with ✎ (the text is too long for a block: open the trip to read it). Splitting a trip keeps the comment on the first half; merging joins both. It is part of the JSON export (restored by the import; files made before this feature import without comments) and of the trips CSV (last column). Like the modal-shift choice, it is lost when trips are re-detected from GPS. Database version 7 (the migration keeps all data).
+   - ✅ **Safer time editing**: the list view no longer has sliders (they were too easy to move by accident, with no confirmation). Open a trip, tap *Start* or *End*: a dialog shows the time, a slider covering ±1 h around it, −1 / +1 min buttons and the possible range; nothing changes until **Apply** (Cancel keeps the trip as it was). The timeline's drag handles are unchanged. *Merge with next* is in the trip sheet.
 6. ⬜ **Step 6 — Reliable background recording**
    - Today the tracking service survives a swipe from the recent-apps list, but it is **not restarted after a phone reboot** (only the reminder is), and there is no way to check from the app that it is recording.
    - 🚧 Persist the "tracking enabled" setting and restart the location service automatically at boot. *Done:* the setting is stored (**ON by default**, cleared only by the user's switch) and the service is restarted at every app launch, so an update/reinstall no longer leaves recording off. *Left:* restart at boot.

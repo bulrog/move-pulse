@@ -57,10 +57,22 @@ fun SegmentSheet(vm: DayViewModel, segmentId: Long, onDismiss: () -> Unit) {
             Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                "${fmt(seg.startMillis)} – ${fmt(seg.endMillis)}" + if (seg.manual) "  (manual)" else "",
-                style = MaterialTheme.typography.titleMedium,
-            )
+            var editing by remember(seg.id) { mutableStateOf<Boolean?>(null) } // null = none, false = start, true = end
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { editing = false }) { Text("Start ${fmt(seg.startMillis)}") }
+                OutlinedButton(onClick = { editing = true }) { Text("End ${fmt(seg.endMillis)}") }
+                if (seg.manual) Text("(manual)", style = MaterialTheme.typography.bodySmall)
+            }
+            editing?.let { isEnd ->
+                val (lo, hi) = vm.timeLimits(index, isEnd)
+                TimeSliderDialog(
+                    vm = vm, title = if (isEnd) "End time" else "Start time",
+                    current = if (isEnd) seg.endMillis else seg.startMillis, lo = lo, hi = hi,
+                    shared = !vm.isFreeEdge(index, isEnd),
+                    onApply = { vm.setTime(index, isEnd, it); editing = null },
+                    onDismiss = { editing = null },
+                )
+            }
             Text("${km(seg.distanceKm)}  ·  $minutes min  ·  ${String.format(Locale.US, "%.1f", speed)} km/h")
             Text("CO₂ ${co2(vm.segmentCo2(seg))}", style = MaterialTheme.typography.bodyMedium)
             if (vm.gpsDistanceKm(seg.startMillis, seg.endMillis) == null) {
@@ -122,4 +134,43 @@ fun SegmentSheet(vm: DayViewModel, segmentId: Long, onDismiss: () -> Unit) {
             }
         }
     }
+}
+
+/** Moves a start/end time with a slider; nothing changes until Apply. */
+@Composable
+private fun TimeSliderDialog(
+    vm: DayViewModel, title: String, current: Long, lo: Long, hi: Long, shared: Boolean,
+    onApply: (Long) -> Unit, onDismiss: () -> Unit,
+) {
+    val min = vm.minuteOfDay(lo).let { Math.ceil(it.toDouble()).toInt() }
+    val max = vm.minuteOfDay(hi).let { Math.floor(it.toDouble()).toInt() }
+    val start = Math.round(vm.minuteOfDay(current)).coerceIn(min, max.coerceAtLeast(min))
+    var minute by remember { mutableStateOf(start) }
+    // The slider covers one hour either side of the current time so that one minute stays easy to hit.
+    val sMin = maxOf(min, start - 60)
+    val sMax = minOf(max, start + 60)
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(fmt(vm.millisOfMinute(minute.toFloat())), style = MaterialTheme.typography.headlineMedium)
+                if (max > min) {
+                    androidx.compose.material3.Slider(
+                        value = minute.toFloat().coerceIn(sMin.toFloat(), sMax.toFloat()),
+                        onValueChange = { minute = Math.round(it) },
+                        valueRange = sMin.toFloat()..sMax.toFloat(),
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedButton(onClick = { minute = (minute - 1).coerceAtLeast(min) }, enabled = minute > min) { Text("−1 min") }
+                        OutlinedButton(onClick = { minute = (minute + 1).coerceAtMost(max) }, enabled = minute < max) { Text("+1 min") }
+                    }
+                    Text("Slider: ${fmt(vm.millisOfMinute(sMin.toFloat()))} – ${fmt(vm.millisOfMinute(sMax.toFloat()))} (±1 h). Possible: ${fmt(vm.millisOfMinute(min.toFloat()))} – ${fmt(vm.millisOfMinute(max.toFloat()))}", style = MaterialTheme.typography.bodySmall)
+                } else Text("This time cannot be moved.", style = MaterialTheme.typography.bodySmall)
+                if (shared) Text("This time is shared with the neighbouring trip, which changes too.", style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = { TextButton(onClick = { onApply(vm.millisOfMinute(minute.toFloat())) }, enabled = max > min) { Text("Apply") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }

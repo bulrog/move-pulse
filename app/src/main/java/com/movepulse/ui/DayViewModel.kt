@@ -405,6 +405,18 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
         segments = SegmentOps.moveEdge(segments, i, isEnd, millis, dayStartMillis, dayEndMillis, points)
     }
 
+    /** Allowed range for the start or end time of segment [i] (a time shared with a neighbouring trip moves that trip too). */
+    fun timeLimits(i: Int, isEnd: Boolean): Pair<Long, Long> {
+        if (isFreeEdge(i, isEnd)) return edgeLimits(i, isEnd)
+        return if (isEnd) (segments[i].startMillis + SegmentOps.MINUTE) to (segments[i + 1].endMillis - SegmentOps.MINUTE)
+        else (segments[i - 1].startMillis + SegmentOps.MINUTE) to (segments[i].endMillis - SegmentOps.MINUTE)
+    }
+
+    /** Moves the start or end of segment [i]; a boundary shared with the previous/next trip moves for both. */
+    fun setTime(i: Int, isEnd: Boolean, millis: Long) {
+        if (isFreeEdge(i, isEnd)) moveEdge(i, isEnd, millis) else moveBoundary(if (isEnd) i else i - 1, millis)
+    }
+
     private var lastPresetId = DefaultPresets.MY_CAR
 
     /** Time step of the timeline grid for the current zoom (minutes). */

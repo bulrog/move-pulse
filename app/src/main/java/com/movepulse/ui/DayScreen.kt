@@ -157,25 +157,16 @@ private fun ListView(vm: DayViewModel, onAddGap: (Long, Long) -> Unit) {
         item { SummaryCard(vm) }
         itemsIndexed(segments, key = { _, s -> s.id }) { i, seg ->
             Column {
-                if (vm.isFreeEdge(i, false)) EdgeSlider(vm, i, false)
                 SegmentCard(vm, seg)
                 val next = segments.getOrNull(i + 1)
-                if (next != null) {
-                    if (SegmentOps.isContiguous(segments, i)) {
-                        BoundarySlider(
-                            vm, seg.endMillis, seg.startMillis + SegmentOps.MINUTE, next.endMillis - SegmentOps.MINUTE,
-                            onMove = { vm.moveBoundary(i, it) }, onMerge = { vm.mergeWithNext(i) },
+                if (next != null && !SegmentOps.isContiguous(segments, i)) {
+                    TextButton(onClick = { onAddGap(seg.endMillis, next.startMillis) }) {
+                        Text(
+                            "Not moving ${fmt(seg.endMillis)} – ${fmt(next.startMillis)} · tap to add",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                    } else {
-                        EdgeSlider(vm, i, true)
-                        TextButton(onClick = { onAddGap(seg.endMillis, next.startMillis) }) {
-                            Text(
-                                "Not moving ${fmt(seg.endMillis)} – ${fmt(next.startMillis)} · tap to add",
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
                     }
-                } else if (vm.isFreeEdge(i, true)) EdgeSlider(vm, i, true)
+                }
             }
         }
     }
@@ -201,35 +192,6 @@ private fun SegmentCard(vm: DayViewModel, seg: TripSegment) {
             if (excluded) Text("Not counted in modal shift", style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-    }
-}
-
-/** Slider on the edge of segment [i] that touches a no-data zone (same look as a boundary slider). */
-@Composable
-private fun EdgeSlider(vm: DayViewModel, i: Int, isEnd: Boolean) {
-    val seg = vm.segments.getOrNull(i) ?: return
-    val (lo, hi) = vm.edgeLimits(i, isEnd)
-    BoundarySlider(vm, if (isEnd) seg.endMillis else seg.startMillis, lo, hi, onMove = { vm.moveEdge(i, isEnd, it) })
-}
-
-/** The single slider type used everywhere: moves a boundary at [millis] within [lo]..[hi]. */
-@Composable
-private fun BoundarySlider(
-    vm: DayViewModel, millis: Long, lo: Long, hi: Long,
-    onMove: (Long) -> Unit, onMerge: (() -> Unit)? = null,
-) {
-    val min = vm.minuteOfDay(lo)
-    val max = vm.minuteOfDay(hi)
-    Column {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("Boundary ${fmt(millis)}", style = MaterialTheme.typography.bodySmall)
-            if (onMerge != null) TextButton(onClick = onMerge) { Text("Merge") }
-        }
-        if (max > min) Slider(
-            value = vm.minuteOfDay(millis).coerceIn(min, max),
-            onValueChange = { onMove(vm.millisOfMinute(it)) },
-            valueRange = min..max,
-        )
     }
 }
 
