@@ -4,6 +4,23 @@ Personal **Android** app for tracking trips, splitting the day into segments, an
 
 Designed as a sober, local-first personal tool that reflects what the day really looked like: no gamification, no points, no mandatory account.
 
+## Screenshots
+
+Taken on a phone with real recorded days (11 Dec 2026).
+
+**Timeline** — the day as coloured blocks (one colour per mode). Hatched blocks are trips that could replace the car but are *not counted* in the modal shift (here a walk done for leisure). Boundaries between trips can be dragged.
+
+![Timeline](docs/screenshots/timeline.png)
+
+**Debug view** — raw speed, smoothed speed, GPS accuracy and a map of the day's path (north up, scale shown), to understand why a trip was detected the way it was.
+
+![Debug view](docs/screenshots/debug.png)
+
+| Day list | Edit a trip | Stats | Transport modes | Settings |
+|:--:|:--:|:--:|:--:|:--:|
+| ![Day list](docs/screenshots/day-list.png) | ![Edit a trip](docs/screenshots/segment.png) | ![Stats](docs/screenshots/stats.png) | ![Transport modes](docs/screenshots/modes.png) | ![Settings](docs/screenshots/settings.png) |
+| Total km and CO₂ of the day, trips in order, hatched card = not counted in modal shift, *Day validated* mark | Change the mode, passengers, split/merge, and the **Count in modal shift** switch | CO₂ avoided compared with a combustion car, "+X %", per-mode totals, *Validated days only* switch | Edit, hide or add modes; every change applies from a chosen date (History) | Recording switch, reminder, export/import, re-detection |
+
 ---
 
 ## 1. Goal and philosophy
