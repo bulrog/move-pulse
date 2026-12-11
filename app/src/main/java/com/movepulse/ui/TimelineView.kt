@@ -120,7 +120,7 @@ private fun TimelineMain(vm: DayViewModel, onSelect: (Long) -> Unit, modifier: M
                                 val fg = onPresetColor(color)
                                 Text(vm.preset(seg.presetId).name, color = fg, fontSize = 11.sp, maxLines = 1)
                                 Text(km(seg.distanceKm), color = fg, fontSize = 11.sp, maxLines = 1)
-                                if (vm.excludedFromShift(seg)) Text("not in shift", color = fg, fontSize = 10.sp, maxLines = 1)
+                                if (vm.excludedFromShift(seg)) Text("not in shift", color = fg, fontSize = 10.sp, maxLines = 1, softWrap = false)
                             }
                         }
                     }

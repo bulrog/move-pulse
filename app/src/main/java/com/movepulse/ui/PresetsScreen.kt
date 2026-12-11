@@ -47,9 +47,12 @@ import java.util.Locale
 
 private fun num(v: Double) = if (v == v.toLong().toDouble()) v.toLong().toString() else String.format(Locale.US, "%.1f", v)
 
-private fun describe(name: String, emission: Double, speed: Double, perVehicle: Boolean, shift: Boolean) =
+/** Cars and planes can never replace a car, so "counts in modal shift" is not shown for them whatever the stored flag. */
+private fun describe(id: String, name: String, emission: Double, speed: Double, perVehicle: Boolean, shift: Boolean) =
     "$name · ${num(emission)} g CO₂/km" + (if (perVehicle) " per vehicle (÷ passengers)" else " per person") +
-        " · typical ${num(speed)} km/h" + (if (shift) " · counts in modal shift" else "")
+        " · typical ${num(speed)} km/h" + (if (shift && id !in NEVER_SHIFT) " · counts in modal shift" else "")
+
+private val NEVER_SHIFT = setOf(DefaultPresets.MY_CAR, DefaultPresets.OTHER_CAR, DefaultPresets.PLANE)
 
 /** Edit, hide and add the transport modes. Every edit is a version that applies from a date; earlier days keep what they had. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -80,7 +83,7 @@ fun PresetsScreen(vm: DayViewModel, onDismiss: () -> Unit) {
                     val p = PresetVersions.at(raw, vm.versionHistory, todayKey)
                     Column(Modifier.fillMaxWidth()) {
                         Text(p.name + if (raw.hidden) "  (hidden)" else "", style = MaterialTheme.typography.titleSmall)
-                        Text(describe("", p.emissionGPerKm, p.typicalSpeedKmh, p.perVehicle, p.shiftByDefault).removePrefix(" · "), style = MaterialTheme.typography.bodySmall)
+                        Text(describe(p.id, "", p.emissionGPerKm, p.typicalSpeedKmh, p.perVehicle, p.shiftByDefault).removePrefix(" · "), style = MaterialTheme.typography.bodySmall)
                         Row {
                             TextButton(onClick = { isNew = false; editing = raw }) { Text("Edit") }
                             TextButton(onClick = { historyOf = raw }) { Text("History") }
@@ -149,12 +152,12 @@ fun PresetsScreen(vm: DayViewModel, onDismiss: () -> Unit) {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Column {
                         Text(if (changes.isEmpty()) "Always" else "Until ${changes.first().validFrom}", style = MaterialTheme.typography.titleSmall)
-                        Text(describe(raw.name, raw.emissionGPerKm, raw.typicalSpeedKmh, raw.perVehicle, raw.shiftByDefault), style = MaterialTheme.typography.bodySmall)
+                        Text(describe(raw.id, raw.name, raw.emissionGPerKm, raw.typicalSpeedKmh, raw.perVehicle, raw.shiftByDefault), style = MaterialTheme.typography.bodySmall)
                     }
                     changes.forEach { c ->
                         Column {
                             Text("From ${c.validFrom}", style = MaterialTheme.typography.titleSmall)
-                            Text(describe(c.name, c.emissionGPerKm, c.typicalSpeedKmh, c.perVehicle, c.shiftByDefault), style = MaterialTheme.typography.bodySmall)
+                            Text(describe(c.presetId, c.name, c.emissionGPerKm, c.typicalSpeedKmh, c.perVehicle, c.shiftByDefault), style = MaterialTheme.typography.bodySmall)
                             Text("edited on ${fmt.format(Date(c.changedAtMillis))}", style = MaterialTheme.typography.bodySmall)
                             TextButton(onClick = { vm.removeVersion(raw.id, c.validFrom) }) { Text("Remove this change") }
                         }
