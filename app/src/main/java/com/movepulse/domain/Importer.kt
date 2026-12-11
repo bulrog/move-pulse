@@ -23,7 +23,10 @@ object Importer {
         val reminderMinute: Int,
     )
 
-    class ImportException(message: String) : Exception(message)
+    /** What is wrong with a file (the UI shows a message in the user's language; [message] is in English). */
+    enum class Problem { NOT_MOVEPULSE, UNSUPPORTED_VERSION, UNKNOWN_MODE, NOT_VALID, BAD_DATE, BAD_VALUE, UNREADABLE }
+
+    class ImportException(val problem: Problem, val detail: String = "", message: String) : Exception(message)
 
     private fun millis(s: String) = OffsetDateTime.parse(s).toInstant().toEpochMilli()
     private fun JSONObject.nullableBool(key: String): Boolean? = if (isNull(key)) null else getBoolean(key)
@@ -32,9 +35,9 @@ object Importer {
     fun parse(text: String): Imported {
         try {
             val root = JSONObject(text)
-            if (root.optString("app") != "MovePulse") throw ImportException("This file was not made by MovePulse.")
+            if (root.optString("app") != "MovePulse") throw ImportException(Problem.NOT_MOVEPULSE, "", "This file was not made by MovePulse.")
             val format = root.optInt("format", 0)
-            if (format < 1 || format > Exporter.FORMAT) throw ImportException("Unsupported file version ($format). Update the app or export again.")
+            if (format < 1 || format > Exporter.FORMAT) throw ImportException(Problem.UNSUPPORTED_VERSION, "$format", "Unsupported file version ($format). Update the app or export again.")
 
             val presets = mutableListOf<TransportPreset>()
             val versions = mutableListOf<PresetVersion>()
@@ -66,7 +69,7 @@ object Importer {
                 days += DayRecord(date, validated, if (day.isNull("validatedAt")) null else millis(day.getString("validatedAt")))
                 for (t in day.getJSONArray("trips").objects()) {
                     val mode = t.getString("modeId")
-                    if (mode !in ids) throw ImportException("A trip uses an unknown mode ($mode).")
+                    if (mode !in ids) throw ImportException(Problem.UNKNOWN_MODE, mode, "A trip uses an unknown mode ($mode).")
                     segments += TripSegment(
                         dayDate = date, startMillis = millis(t.getString("start")), endMillis = millis(t.getString("end")),
                         distanceKm = t.getDouble("km"), presetId = mode, passengers = t.getInt("passengers"),
@@ -86,11 +89,11 @@ object Importer {
         } catch (e: ImportException) {
             throw e
         } catch (e: JSONException) {
-            throw ImportException("The file is not a valid MovePulse export (${e.message}).")
+            throw ImportException(Problem.NOT_VALID, "${e.message}", "The file is not a valid MovePulse export (${e.message}).")
         } catch (e: java.time.DateTimeException) {
-            throw ImportException("A date in the file is not valid (${e.message}).")
+            throw ImportException(Problem.BAD_DATE, "${e.message}", "A date in the file is not valid (${e.message}).")
         } catch (e: IllegalArgumentException) {
-            throw ImportException("A value in the file is not valid (${e.message}).")
+            throw ImportException(Problem.BAD_VALUE, "${e.message}", "A value in the file is not valid (${e.message}).")
         }
     }
 }

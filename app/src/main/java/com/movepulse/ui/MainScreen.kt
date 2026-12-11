@@ -1,5 +1,7 @@
 package com.movepulse.ui
 
+import com.movepulse.R
+import androidx.compose.ui.res.stringResource
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,8 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 
-private enum class Tab(val label: String, val icon: String) {
-    ENTRY("Entry", "➕"), STATS("Stats", "📊"), MODES("Modes", "🚗"), SETTINGS("Settings", "⚙️"),
+private enum class Tab(val label: Int, val icon: String) {
+    ENTRY(R.string.tab_entry, "➕"), STATS(R.string.tab_stats, "📊"), MODES(R.string.tab_modes, "🚗"), SETTINGS(R.string.tab_settings, "⚙️"),
 }
 
 /** The app: a bottom bar with the four views (entry, stats, transport modes, settings). */
@@ -38,7 +40,7 @@ fun MainScreen(vm: DayViewModel) {
                 Tab.entries.forEachIndexed { i, t ->
                     NavigationBarItem(
                         selected = tab == i, onClick = { tab = i },
-                        icon = { Text(t.icon) }, label = if (landscape) null else ({ Text(t.label) }),
+                        icon = { Text(t.icon) }, label = if (landscape) null else ({ Text(stringResource(t.label)) }),
                     )
                 }
             }

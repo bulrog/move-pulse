@@ -18,7 +18,9 @@ import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
+import com.movepulse.AppLanguage
 import com.movepulse.MainActivity
+import com.movepulse.R
 import com.movepulse.data.AppDatabase
 import com.movepulse.data.LocationPoint
 import kotlinx.coroutines.CoroutineScope
@@ -79,7 +81,7 @@ class TrackingService : Service() {
     private fun createChannel() {
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Trip recording", NotificationManager.IMPORTANCE_LOW),
+            NotificationChannel(CHANNEL_ID, AppLanguage.wrap(this).getString(R.string.notif_channel_recording), NotificationManager.IMPORTANCE_LOW),
         )
     }
 
@@ -89,8 +91,8 @@ class TrackingService : Service() {
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_menu_mylocation)
-            .setContentTitle("MovePulse")
-            .setContentText("Recording your trips")
+            .setContentTitle(getString(R.string.app_name))
+            .setContentText(AppLanguage.wrap(this).getString(R.string.notif_recording))
             .setOngoing(true)
             .setContentIntent(open)
             .build()

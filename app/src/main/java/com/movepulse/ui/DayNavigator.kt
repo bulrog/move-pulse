@@ -1,5 +1,7 @@
 package com.movepulse.ui
 
+import com.movepulse.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,7 +24,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val dayFmt = DateTimeFormatter.ofPattern("EEE d MMM yyyy", Locale.getDefault())
+private fun dayFmt() = DateTimeFormatter.ofPattern("EEE d MMM yyyy", Locale.getDefault())
 
 /** Previous / next day buttons and the date; tapping the date opens the list of days. */
 @Composable
@@ -33,12 +35,12 @@ fun DayNavigator(vm: DayViewModel, onOpenList: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        TextButton(onClick = { vm.selectDate(vm.date.minusDays(1)) }) { Text("‹ Previous") }
+        TextButton(onClick = { vm.selectDate(vm.date.minusDays(1)) }) { Text(stringResource(R.string.nav_previous)) }
         Column(Modifier.clickable(onClick = onOpenList).padding(horizontal = 8.dp, vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(vm.date.format(dayFmt), style = MaterialTheme.typography.titleMedium)
-            Text(if (vm.date == today) "Today · tap for all days" else "Tap for all days", style = MaterialTheme.typography.bodySmall)
+            Text(vm.date.format(dayFmt()), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(if (vm.date == today) R.string.nav_today else R.string.nav_tap_days), style = MaterialTheme.typography.bodySmall)
         }
-        TextButton(onClick = { vm.selectDate(vm.date.plusDays(1)) }, enabled = vm.date.isBefore(today)) { Text("Next ›") }
+        TextButton(onClick = { vm.selectDate(vm.date.plusDays(1)) }, enabled = vm.date.isBefore(today)) { Text(stringResource(R.string.nav_next)) }
     }
 }
 
@@ -47,15 +49,15 @@ fun DayListDialog(vm: DayViewModel, onDismiss: () -> Unit) {
     LaunchedEffect(Unit) { vm.refreshHistory() }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Days") },
+        title = { Text(stringResource(R.string.days_title)) },
         text = {
-            if (vm.history.isEmpty()) Text("Loading…") else LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            if (vm.history.isEmpty()) Text(stringResource(R.string.loading)) else LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 items(vm.history, key = { it.date.toString() }) { item ->
                     DayRow(item, selected = item.date == vm.date) { vm.selectDate(item.date); onDismiss() }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
     )
 }
 
@@ -63,15 +65,15 @@ fun DayListDialog(vm: DayViewModel, onDismiss: () -> Unit) {
 private fun DayRow(item: DayListItem, selected: Boolean, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 6.dp)) {
         Text(
-            item.date.format(dayFmt) + if (item.validated) "  ✓" else "",
+            item.date.format(dayFmt()) + if (item.validated) "  ✓" else "",
             style = MaterialTheme.typography.titleSmall,
             color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
         )
         Text(
             when {
-                item.segmentCount > 0 -> "${item.segmentCount} segment(s) · ${km(item.km)} · CO₂ ${co2(item.co2Grams)}"
-                item.hasPoints -> "GPS points only, not analysed yet"
-                else -> "No data"
+                item.segmentCount > 0 -> stringResource(R.string.days_item_trips, item.segmentCount, km(item.km), co2(item.co2Grams))
+                item.hasPoints -> stringResource(R.string.days_gps_only)
+                else -> stringResource(R.string.days_no_data)
             },
             style = MaterialTheme.typography.bodySmall,
         )

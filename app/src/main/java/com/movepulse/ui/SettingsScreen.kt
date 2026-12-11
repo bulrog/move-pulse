@@ -1,5 +1,8 @@
 package com.movepulse.ui
 
+import com.movepulse.AppLanguage
+import com.movepulse.R
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -14,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -45,7 +49,7 @@ fun SettingsScreen(vm: DayViewModel) {
     var pendingImport by remember { mutableStateOf<Triple<com.movepulse.domain.Importer.Imported, DayViewModel.Counts, DayViewModel.Counts>?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) vm.prepareImport(uri) { r ->
-            r.onSuccess { pendingImport = it }.onFailure { message = it.message ?: "The file cannot be imported." }
+            r.onSuccess { pendingImport = it }.onFailure { message = (it as? com.movepulse.domain.Importer.ImportException)?.let { e -> importMessage(context, e) } ?: it.message ?: context.getString(R.string.settings_import_unreadable) }
         }
     }
 
@@ -54,20 +58,20 @@ fun SettingsScreen(vm: DayViewModel) {
             TrackingService.setWanted(context, true)
             TrackingService.start(context)
         } else {
-            message = "Location permission is required to record trips."
+            message = context.getString(R.string.settings_perm_needed)
         }
     }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        topBar = { TopAppBar(title = { Text("MovePulse – Settings") }) },
+        topBar = { TopAppBar(title = { Text(stringResource(R.string.title_settings)) }) },
     ) { padding ->
         Column(
             Modifier.padding(padding).padding(horizontal = 16.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Record trips (GPS)")
+                Text(stringResource(R.string.settings_record))
                 Switch(checked = tracking, onCheckedChange = { on ->
                     if (on) {
                         val perms = buildList {
@@ -83,14 +87,32 @@ fun SettingsScreen(vm: DayViewModel) {
                 })
             }
             Text(
-                "A notification stays visible while recording. Points are stored only on this phone.",
+                stringResource(R.string.settings_record_note),
                 style = MaterialTheme.typography.bodySmall,
             )
-            TimeField("Daily reminder", LocalTime.of(vm.reminderHour, vm.reminderMinute), Modifier.fillMaxWidth()) {
+            val activity = context as? android.app.Activity
+            var language by remember { mutableStateOf(AppLanguage.get(context)) }
+            Text(stringResource(R.string.settings_language), style = MaterialTheme.typography.titleSmall)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                (listOf(AppLanguage.SYSTEM) + AppLanguage.supported).forEach { code ->
+                    FilterChip(
+                        selected = language == code,
+                        onClick = {
+                            if (language != code) {
+                                language = code
+                                AppLanguage.set(context, code)
+                                activity?.recreate()
+                            }
+                        },
+                        label = { Text(if (code == AppLanguage.SYSTEM) stringResource(R.string.settings_language_system) else AppLanguage.nativeName(code)) },
+                    )
+                }
+            }
+            TimeField(stringResource(R.string.settings_reminder), LocalTime.of(vm.reminderHour, vm.reminderMinute), Modifier.fillMaxWidth()) {
                 vm.setReminder(it.hour, it.minute)
             }
-            OutlinedButton(onClick = { showExport = true }, modifier = Modifier.fillMaxWidth()) { Text("Export data") }
-            OutlinedButton(onClick = { picker.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }, modifier = Modifier.fillMaxWidth()) { Text("Import data (JSON)") }
+            OutlinedButton(onClick = { showExport = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.settings_export)) }
+            OutlinedButton(onClick = { picker.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.settings_import)) }
             message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         }
     }
@@ -98,24 +120,24 @@ fun SettingsScreen(vm: DayViewModel) {
     if (showExport) ExportDialog(vm) { showExport = false }
 
     pendingImport?.let { (data, now, inFile) ->
-        fun line(c: DayViewModel.Counts) = "${c.trips} trip(s) on ${c.days} day(s), ${c.points} GPS point(s), ${c.addedModes} added mode(s)"
+        fun line(c: DayViewModel.Counts) = context.getString(R.string.import_counts, c.trips, c.days, c.points, c.addedModes)
         AlertDialog(
             onDismissRequest = { pendingImport = null },
-            title = { Text("Replace all data?") },
+            title = { Text(stringResource(R.string.import_replace_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(if (now.trips > 0 || now.points > 0) "There is already data on this phone: ${line(now)}." else "This phone has no trips or GPS points yet.")
-                    Text("It will be **completely replaced** by the imported data: ${line(inFile)}, with the transport modes and their history, the validations and the reminder time.".replace("**", ""))
-                    Text("This cannot be undone. Export first if you want to keep the current data.", style = MaterialTheme.typography.bodySmall)
+                    Text(if (now.trips > 0 || now.points > 0) stringResource(R.string.import_existing, line(now)) else stringResource(R.string.import_empty))
+                    Text(stringResource(R.string.import_will_replace, line(inFile)))
+                    Text(stringResource(R.string.import_cannot_undo), style = MaterialTheme.typography.bodySmall)
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
                     pendingImport = null
-                    vm.importData(data) { err -> message = err ?: "Data imported: ${line(inFile)}." }
-                }) { Text("Replace") }
+                    vm.importData(data) { err -> message = err ?: context.getString(R.string.import_done, line(inFile)) }
+                }) { Text(stringResource(R.string.action_replace)) }
             },
-            dismissButton = { TextButton(onClick = { pendingImport = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { pendingImport = null }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
 }

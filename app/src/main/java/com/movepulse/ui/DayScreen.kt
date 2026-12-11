@@ -1,5 +1,7 @@
 package com.movepulse.ui
 
+import com.movepulse.R
+import androidx.compose.ui.res.stringResource
 import android.app.Activity
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
@@ -65,12 +67,13 @@ private fun toLocalTime(millis: Long): LocalTime =
     Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalTime().withSecond(0).withNano(0)
 
 internal fun co2(grams: Double) =
-    if (grams >= 1000) String.format(Locale.US, "%.2f kg", grams / 1000) else String.format(Locale.US, "%.0f g", grams)
+    if (grams >= 1000) String.format(Locale.getDefault(), "%.2f kg", grams / 1000) else String.format(Locale.getDefault(), "%.0f g", grams)
 
+@Composable
 internal fun issueText(i: DayIssue) = when (i) {
-    is DayIssue.Overlap -> "Segments ${i.firstIndex + 1} and ${i.firstIndex + 2} overlap"
-    is DayIssue.ZeroDistance -> "A segment has no distance"
-    DayIssue.Empty -> "No segment for this day"
+    is DayIssue.Overlap -> stringResource(R.string.issue_overlap, i.firstIndex + 1, i.firstIndex + 2)
+    is DayIssue.ZeroDistance -> stringResource(R.string.issue_zero_distance)
+    DayIssue.Empty -> stringResource(R.string.issue_empty)
 }
 
 @Composable
@@ -78,23 +81,23 @@ private fun SummaryCard(vm: DayViewModel) {
     val s = vm.summary
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Total ${km(s.totalKm)}  ·  CO₂ ${co2(s.totalCo2Grams)}", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.day_total, km(s.totalKm), co2(s.totalCo2Grams)), style = MaterialTheme.typography.titleMedium)
             s.byPreset.forEach {
-                Text("${it.preset.name}: ${km(it.km)} · ${it.minutes} min · ${co2(it.co2Grams)}", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.mode_line, it.preset.displayName(), km(it.km), it.minutes, co2(it.co2Grams)), style = MaterialTheme.typography.bodySmall)
             }
             s.issues.forEach {
                 Text("⚠ ${issueText(it)}", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
             if (vm.isValidated) {
-                Text("✓ Day validated", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.day_validated), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)
             } else {
-                Button(onClick = { vm.validateDay() }, enabled = s.isValid) { Text("Validate day") }
+                Button(onClick = { vm.validateDay() }, enabled = s.isValid) { Text(stringResource(R.string.validate_day)) }
             }
         }
     }
 }
 
-internal fun km(v: Double) = String.format(Locale.US, "%.1f km", v)
+internal fun km(v: Double) = String.format(Locale.getDefault(), "%.1f km", v)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -120,12 +123,13 @@ fun DayScreen(vm: DayViewModel, modifier: Modifier = Modifier) {
     }
     val context = LocalContext.current
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+    fun toast(res: Int, vararg args: Any) = toast(context.getString(res, *args))
 
     Scaffold(
         modifier = modifier,
         topBar = {
             TopAppBar(
-                title = { Text("MovePulse") },
+                title = { Text(stringResource(R.string.app_name)) },
                 actions = {
                     IconButton(onClick = { addPrefill = null; showAdd = true }) { Text("➕") }
                     IconButton(onClick = {
@@ -136,13 +140,13 @@ fun DayScreen(vm: DayViewModel, modifier: Modifier = Modifier) {
                     Box {
                         IconButton(onClick = { menu = true }) { Text("⋮") }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                            DropdownMenuItem(text = { Text("Detect trips from GPS") }, onClick = {
+                            DropdownMenuItem(text = { Text(stringResource(R.string.menu_detect)) }, onClick = {
                                 menu = false
-                                vm.recomputeFromGps { n -> toast(if (n > 0) "$n segment(s) added from GPS." else "No new trip found in the free time.") }
+                                vm.recomputeFromGps { n -> if (n > 0) toast(R.string.toast_segments_added, n) else toast(R.string.toast_no_new_trip) }
                             })
-                            DropdownMenuItem(text = { Text("Re-detect from GPS") }, onClick = { menu = false; confirmRedetect = true })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.menu_redetect)) }, onClick = { menu = false; confirmRedetect = true })
                             DropdownMenuItem(
-                                text = { Text("Reset this day", color = MaterialTheme.colorScheme.error) },
+                                text = { Text(stringResource(R.string.menu_reset_day), color = MaterialTheme.colorScheme.error) },
                                 onClick = { menu = false; confirmReset = true },
                             )
                         }
@@ -166,22 +170,22 @@ fun DayScreen(vm: DayViewModel, modifier: Modifier = Modifier) {
     if (showMethod) MethodScreen { showMethod = false }
     if (confirmRedetect) AlertDialog(
         onDismissRequest = { confirmRedetect = false },
-        title = { Text("Re-detect from GPS?") },
-        text = { Text("This day's trips are replaced by a new detection. Your manual edits, comments and the validation are lost. GPS points are kept.") },
+        title = { Text(stringResource(R.string.redetect_title)) },
+        text = { Text(stringResource(R.string.redetect_text)) },
         confirmButton = {
             TextButton(onClick = {
                 confirmRedetect = false
-                vm.redetectFromGps { n -> toast("$n segment(s) detected.") }
-            }) { Text("Replace") }
+                vm.redetectFromGps { n -> toast(R.string.toast_detected, n) }
+            }) { Text(stringResource(R.string.action_replace)) }
         },
-        dismissButton = { TextButton(onClick = { confirmRedetect = false }) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = { confirmRedetect = false }) { Text(stringResource(R.string.action_cancel)) } },
     )
     if (confirmReset) AlertDialog(
         onDismissRequest = { confirmReset = false },
-        title = { Text("Reset this day?") },
-        text = { Text("This permanently deletes this day's trips, GPS points and validation. It cannot be undone.") },
-        confirmButton = { TextButton(onClick = { vm.resetDay(); confirmReset = false; toast("The day was reset.") }) { Text("Delete") } },
-        dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancel") } },
+        title = { Text(stringResource(R.string.reset_title)) },
+        text = { Text(stringResource(R.string.reset_text)) },
+        confirmButton = { TextButton(onClick = { vm.resetDay(); confirmReset = false; toast(R.string.toast_day_reset) }) { Text(stringResource(R.string.action_delete)) } },
+        dismissButton = { TextButton(onClick = { confirmReset = false }) { Text(stringResource(R.string.action_cancel)) } },
     )
     if (showAdd) AddSegmentDialog(vm, addPrefill) { showAdd = false }
 }
@@ -201,7 +205,7 @@ private fun ListView(vm: DayViewModel, onAddGap: (Long, Long) -> Unit) {
                 if (next != null && !SegmentOps.isContiguous(segments, i)) {
                     TextButton(onClick = { onAddGap(seg.endMillis, next.startMillis) }) {
                         Text(
-                            "Not moving ${fmt(seg.endMillis)} – ${fmt(next.startMillis)} · tap to add",
+                            stringResource(R.string.gap_row, fmt(seg.endMillis), fmt(next.startMillis)),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -221,14 +225,14 @@ private fun SegmentCard(vm: DayViewModel, seg: TripSegment) {
             .clickable { vm.selectedId = seg.id },
     ) {
         Column(Modifier.padding(12.dp)) {
-            Text("${fmt(seg.startMillis)} – ${fmt(seg.endMillis)}  ·  ${vm.preset(seg.presetId).name}" +
-                if (seg.manual) "  (manual)" else "", style = MaterialTheme.typography.titleSmall)
-            Text("${km(seg.distanceKm)}  ·  $minutes min  ·  ${String.format(Locale.US, "%.1f", speed)} km/h")
+            Text("${fmt(seg.startMillis)} – ${fmt(seg.endMillis)}  ·  ${vm.preset(seg.presetId).displayName()}" +
+                if (seg.manual) "  " + stringResource(R.string.manual_suffix) else "", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.card_line, km(seg.distanceKm), minutes, String.format(Locale.getDefault(), "%.1f", speed)))
             Text("CO₂ ${co2(vm.segmentCo2(seg))}" +
-                if (vm.preset(seg.presetId).usesPassengers && vm.preset(seg.presetId).perVehicle) "  ·  ${seg.passengers} pers." else "",
+                if (vm.preset(seg.presetId).usesPassengers && vm.preset(seg.presetId).perVehicle) "  ·  " + stringResource(R.string.card_passengers, seg.passengers) else "",
                 style = MaterialTheme.typography.bodySmall)
             seg.comment?.let { Text("“$it”", style = MaterialTheme.typography.bodyMedium, fontStyle = FontStyle.Italic) }
-            if (excluded) Text("Not counted in modal shift", style = MaterialTheme.typography.labelSmall,
+            if (excluded) Text(stringResource(R.string.excluded_shift), style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -248,8 +252,8 @@ private fun AddSegmentDialog(vm: DayViewModel, prefill: Pair<Long, Long>?, onDis
     val end = toMillis(vm.date, endTime)
     val preset = vm.preset(presetId)
     val error = when (vm.validate(start, end)) {
-        SegmentOps.RangeError.START_NOT_BEFORE_END -> "Start must be before end"
-        SegmentOps.RangeError.OVERLAP -> "Overlaps an existing segment"
+        SegmentOps.RangeError.START_NOT_BEFORE_END -> stringResource(R.string.err_start_before_end)
+        SegmentOps.RangeError.OVERLAP -> stringResource(R.string.err_overlap)
         null -> null
     }
     val gps = if (error == null) vm.gpsDistanceKm(start, end) else null
@@ -260,32 +264,32 @@ private fun AddSegmentDialog(vm: DayViewModel, prefill: Pair<Long, Long>?, onDis
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add a segment") },
+        title = { Text(stringResource(R.string.add_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TimeField("Start", startTime, Modifier.weight(1f)) { startTime = it }
-                    TimeField("End", endTime, Modifier.weight(1f)) { endTime = it }
+                    TimeField(stringResource(R.string.field_start), startTime, Modifier.weight(1f)) { startTime = it }
+                    TimeField(stringResource(R.string.field_end), endTime, Modifier.weight(1f)) { endTime = it }
                 }
                 Column {
-                    OutlinedButton(onClick = { menu = true }) { Text("Preset: ${preset.name}") }
+                    OutlinedButton(onClick = { menu = true }) { Text(stringResource(R.string.add_mode, preset.displayName())) }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         vm.presets.forEach {
-                            DropdownMenuItem(text = { Text(it.name) }, onClick = { presetId = it.id; menu = false })
+                            DropdownMenuItem(text = { Text(it.displayName()) }, onClick = { presetId = it.id; menu = false })
                         }
                     }
                 }
                 if (preset.usesPassengers) {
-                    OutlinedTextField(passengersText, { passengersText = it }, label = { Text("Passengers") }, singleLine = true)
+                    OutlinedTextField(passengersText, { passengersText = it }, label = { Text(stringResource(R.string.field_passengers)) }, singleLine = true)
                 }
                 if (gps != null) {
-                    Text("Distance from GPS: ${km(gps)}")
+                    Text(stringResource(R.string.distance_gps, km(gps)))
                 } else {
-                    OutlinedTextField(distanceText, { distanceText = it }, label = { Text("Distance (km)") }, singleLine = true)
+                    OutlinedTextField(distanceText, { distanceText = it }, label = { Text(stringResource(R.string.field_distance)) }, singleLine = true)
                     TextButton(
                         enabled = error == null,
-                        onClick = { distanceText = String.format(Locale.US, "%.1f", vm.estimateKm(presetId, start, end)) },
-                    ) { Text("Estimate from duration") }
+                        onClick = { distanceText = String.format(Locale.getDefault(), "%.1f", vm.estimateKm(presetId, start, end)) },
+                    ) { Text(stringResource(R.string.estimate_duration)) }
                 }
                 if (error != null) Text(error, color = MaterialTheme.colorScheme.error)
             }
@@ -294,9 +298,9 @@ private fun AddSegmentDialog(vm: DayViewModel, prefill: Pair<Long, Long>?, onDis
             TextButton(enabled = canSave, onClick = {
                 vm.addManual(start, end, presetId, passengers?.coerceAtLeast(1) ?: 1, distance!!)
                 onDismiss()
-            }) { Text("Add") }
+            }) { Text(stringResource(R.string.action_add)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
 
@@ -319,9 +323,9 @@ internal fun TimeField(label: String, value: LocalTime, modifier: Modifier = Mod
                 if (landscape) TimeInput(state = state) else TimePicker(state = state)
             },
             confirmButton = {
-                TextButton(onClick = { onChange(LocalTime.of(state.hour, state.minute)); open = false }) { Text("OK") }
+                TextButton(onClick = { onChange(LocalTime.of(state.hour, state.minute)); open = false }) { Text(stringResource(R.string.action_ok)) }
             },
-            dismissButton = { TextButton(onClick = { open = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
 }

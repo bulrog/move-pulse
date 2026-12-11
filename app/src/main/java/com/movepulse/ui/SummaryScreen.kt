@@ -1,5 +1,7 @@
 package com.movepulse.ui
 
+import com.movepulse.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,10 +38,10 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val dayFmt = DateTimeFormatter.ofPattern("d MMM", Locale.getDefault())
-private val monthFmt = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())
+private fun dayFmt() = DateTimeFormatter.ofPattern("d MMM", Locale.getDefault())
+private fun monthFmt() = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())
 
-private fun pct(v: Double) = String.format(Locale.US, "%.0f %%", v)
+private fun pct(v: Double) = String.format(Locale.getDefault(), "%.0f %%", v)
 
 /** Week / month / all-time totals and what modal shift avoided. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -56,40 +58,40 @@ fun SummaryScreen(vm: DayViewModel, onDismiss: (() -> Unit)? = null) {
     }
     fun step(d: Long) { anchor = if (kind == PeriodKind.WEEK) anchor.plusWeeks(d) else anchor.plusMonths(d) }
     val title = when (kind) {
-        PeriodKind.WEEK -> "${range!!.start.format(dayFmt)} – ${range.endInclusive.format(dayFmt)}"
-        PeriodKind.MONTH -> anchor.format(monthFmt)
-        PeriodKind.ALL -> "All recorded days"
+        PeriodKind.WEEK -> "${range!!.start.format(dayFmt())} – ${range.endInclusive.format(dayFmt())}"
+        PeriodKind.MONTH -> anchor.format(monthFmt())
+        PeriodKind.ALL -> stringResource(R.string.period_all_title)
     }
 
     DialogOrInline(onDismiss) {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
-            topBar = { TopAppBar(title = { Text("MovePulse – Stats") }, actions = { onDismiss?.let { TextButton(onClick = it) { Text("Close") } } }) },
+            topBar = { TopAppBar(title = { Text(stringResource(R.string.title_stats)) }, actions = { onDismiss?.let { TextButton(onClick = it) { Text(stringResource(R.string.action_close)) } } }) },
         ) { padding ->
             Column(
                 Modifier.padding(padding).padding(horizontal = 16.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(PeriodKind.WEEK to "Week", PeriodKind.MONTH to "Month", PeriodKind.ALL to "All").forEach { (k, name) ->
-                        FilterChip(selected = kind == k, onClick = { kind = k; anchor = today }, label = { Text(name) })
+                    listOf(PeriodKind.WEEK to R.string.period_week, PeriodKind.MONTH to R.string.period_month, PeriodKind.ALL to R.string.period_all).forEach { (k, name) ->
+                        FilterChip(selected = kind == k, onClick = { kind = k; anchor = today }, label = { Text(stringResource(name)) })
                     }
                 }
                 if (kind != PeriodKind.ALL) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(onClick = { step(-1) }) { Text("‹ Previous") }
+                    TextButton(onClick = { step(-1) }) { Text(stringResource(R.string.nav_previous)) }
                     Text(title, style = MaterialTheme.typography.titleMedium)
-                    TextButton(onClick = { step(1) }, enabled = range!!.endInclusive.isBefore(today)) { Text("Next ›") }
+                    TextButton(onClick = { step(1) }, enabled = range!!.endInclusive.isBefore(today)) { Text(stringResource(R.string.nav_next)) }
                 } else Text(title, style = MaterialTheme.typography.titleMedium)
 
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Validated days only")
+                    Text(stringResource(R.string.stats_validated_only))
                     Switch(checked = validatedOnly, onCheckedChange = { validatedOnly = it })
                 }
-                if (!vm.summaryLoaded) Text("Loading…") else if (summary.days == 0) Text(if (validatedOnly) "No validated day in this period." else "No trip recorded in this period.") else {
+                if (!vm.summaryLoaded) Text(stringResource(R.string.loading)) else if (summary.days == 0) Text(stringResource(if (validatedOnly) R.string.stats_none_validated else R.string.stats_none)) else {
                     ModalShiftCard(summary)
                     TotalsCard(summary)
                     Text(
-                        "${summary.days} day(s) with trips" + (if (validatedOnly) ", all validated." else ", ${summary.validatedDays} validated; all days are counted."),
+                        if (validatedOnly) stringResource(R.string.stats_days_validated_all, summary.days) else stringResource(R.string.stats_days_counted, summary.days, summary.validatedDays),
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -102,20 +104,19 @@ fun SummaryScreen(vm: DayViewModel, onDismiss: (() -> Unit)? = null) {
 private fun ModalShiftCard(s: PeriodSummary) {
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Avoided by not taking a combustion car", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.shift_title), style = MaterialTheme.typography.titleMedium)
             if (s.shift.km <= 0.0) {
-                Text("No trip counts as replacing a combustion car in this period. Walking and bike count by default; open a run or train trip to turn on “Count in modal shift”.")
+                Text(stringResource(R.string.shift_none))
             } else {
-                Text("${co2(s.shift.avoidedGrams)} of CO₂ saved", style = MaterialTheme.typography.headlineSmall)
+                Text(stringResource(R.string.shift_saved, co2(s.shift.avoidedGrams)), style = MaterialTheme.typography.headlineSmall)
                 s.extraPercentIfCar?.let {
-                    Text("Going by combustion car instead would have emitted ${pct(it)} more than you did in this period.")
-                } ?: Text("Nothing was emitted in this period; by combustion car it would have been ${co2(s.shift.carCo2Grams)}.")
+                    Text(stringResource(R.string.shift_extra, pct(it)))
+                } ?: Text(stringResource(R.string.shift_zero, co2(s.shift.carCo2Grams)))
                 s.reductionPercent?.let {
-                    Text("Compared with doing every one of these trips by combustion car, that is ${pct(it)} less CO₂.", style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.shift_reduction, pct(it)), style = MaterialTheme.typography.bodySmall)
                 }
                 Text(
-                    "${km(s.shift.km)} done by foot, bike, train or another mode that would have emitted ${co2(s.shift.carCo2Grams)} by combustion car " +
-                        "(the “My car” reference, alone) instead of ${co2(s.shift.actualCo2Grams)}.",
+                    stringResource(R.string.shift_detail, km(s.shift.km), co2(s.shift.carCo2Grams), co2(s.shift.actualCo2Grams)),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -127,9 +128,9 @@ private fun ModalShiftCard(s: PeriodSummary) {
 private fun TotalsCard(s: PeriodSummary) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Total ${km(s.totalKm)} · CO₂ ${co2(s.co2Grams)}", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.tl_total, km(s.totalKm), co2(s.co2Grams)), style = MaterialTheme.typography.titleMedium)
             s.byMode.forEach {
-                Text("${it.preset.name}: ${km(it.km)} · ${it.minutes} min · ${co2(it.co2Grams)}", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.mode_line, it.preset.displayName(), km(it.km), it.minutes, co2(it.co2Grams)), style = MaterialTheme.typography.bodySmall)
             }
         }
     }

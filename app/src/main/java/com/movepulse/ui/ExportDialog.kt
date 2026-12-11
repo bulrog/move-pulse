@@ -1,5 +1,7 @@
 package com.movepulse.ui
 
+import com.movepulse.R
+import androidx.compose.ui.res.stringResource
 import android.content.ClipData
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
@@ -32,26 +34,25 @@ fun ExportDialog(vm: DayViewModel, onDismiss: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text("Export data") },
+        title = { Text(stringResource(R.string.export_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("All days: trips with mode, distance and CO₂, the validation, and the transport modes with their history.", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.export_intro), style = MaterialTheme.typography.bodySmall)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(!csv, { csv = false; ready = null }); Text("JSON (one file)")
+                    RadioButton(!csv, { csv = false; ready = null }); Text(stringResource(R.string.export_json))
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(csv, { csv = true; ready = null }); Text("CSV (trips${if (gps) " + GPS points" else ""}: ${if (gps) "2 files" else "1 file"})")
+                    RadioButton(csv, { csv = true; ready = null }); Text(stringResource(if (gps) R.string.export_csv_with_gps else R.string.export_csv))
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(gps, { gps = it; ready = null })
-                    Text("Include GPS points")
+                    Text(stringResource(R.string.export_include_gps))
                 }
                 Text(
-                    if (gps) "The GPS points are your exact positions over time. Share the file only with people you trust."
-                    else "No coordinates are exported.",
+                    stringResource(if (gps) R.string.export_gps_warning else R.string.export_no_coords),
                     style = MaterialTheme.typography.bodySmall,
                 )
-                if (busy) Text("Preparing and checking…")
+                if (busy) Text(stringResource(R.string.export_busy))
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 ready?.let { Text(it.second) }
             }
@@ -63,7 +64,7 @@ fun ExportDialog(vm: DayViewModel, onDismiss: () -> Unit) {
                     busy = true; error = null
                     vm.export(csv, gps) { res ->
                         busy = false
-                        res.onSuccess { ready = it }.onFailure { error = it.message ?: "Export failed." }
+                        res.onSuccess { ready = it }.onFailure { error = it.message ?: context.getString(R.string.export_failed) }
                     }
                     return@TextButton
                 }
@@ -73,15 +74,15 @@ fun ExportDialog(vm: DayViewModel, onDismiss: () -> Unit) {
                     val send = Intent(if (uris.size > 1) Intent.ACTION_SEND_MULTIPLE else Intent.ACTION_SEND).apply {
                         type = if (csv) "text/csv" else "application/json"
                         if (uris.size > 1) putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris) else putExtra(Intent.EXTRA_STREAM, uris.first())
-                        putExtra(Intent.EXTRA_SUBJECT, "MovePulse export")
+                        putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.export_subject))
                         clipData = ClipData.newRawUri("export", uris.first()).also { c -> uris.drop(1).forEach { c.addItem(ClipData.Item(it)) } }
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
-                    context.startActivity(Intent.createChooser(send, "Export MovePulse data"))
+                    context.startActivity(Intent.createChooser(send, context.getString(R.string.export_chooser)))
                     onDismiss()
                 }
-            }) { Text(if (ready == null) "Export and check" else "Share") }
+            }) { Text(stringResource(if (ready == null) R.string.export_button else R.string.export_share)) }
         },
-        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }

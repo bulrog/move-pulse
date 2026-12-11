@@ -8,7 +8,9 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
+import com.movepulse.AppLanguage
 import com.movepulse.MainActivity
+import com.movepulse.R
 import com.movepulse.data.AppDatabase
 import com.movepulse.data.AppSettings
 import kotlinx.coroutines.CoroutineScope
@@ -42,7 +44,8 @@ object ReminderScheduler {
 
     fun showNotification(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL_ID, "Daily reminder", NotificationManager.IMPORTANCE_DEFAULT))
+        val text = AppLanguage.wrap(context)
+        nm.createNotificationChannel(NotificationChannel(CHANNEL_ID, text.getString(R.string.notif_channel_reminder), NotificationManager.IMPORTANCE_DEFAULT))
         val open = PendingIntent.getActivity(
             context, 0,
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -50,8 +53,8 @@ object ReminderScheduler {
         )
         val n = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_menu_agenda)
-            .setContentTitle("MovePulse")
-            .setContentText("Time to review and validate today's trips")
+            .setContentTitle(text.getString(R.string.app_name))
+            .setContentText(text.getString(R.string.notif_reminder))
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()

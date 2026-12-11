@@ -1,5 +1,7 @@
 package com.movepulse.ui
 
+import com.movepulse.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -67,15 +69,15 @@ private fun TimelineMain(vm: DayViewModel, onSelect: (Long) -> Unit, modifier: M
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Total ${km(vm.summary.totalKm)} · CO₂ ${co2(vm.summary.totalCo2Grams)}" + if (vm.isValidated) " ✓" else "", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.tl_total, km(vm.summary.totalKm), co2(vm.summary.totalCo2Grams)) + if (vm.isValidated) " ✓" else "", style = MaterialTheme.typography.titleSmall)
             vm.presets.forEach {
                 Box(Modifier.size(10.dp).clip(CircleShape).background(presetColor(it.id)))
-                Text(it.name, style = MaterialTheme.typography.bodySmall)
+                Text(it.displayName(), style = MaterialTheme.typography.bodySmall)
             }
-            if (segments.any { it.comment != null }) Text("✎ comment (open the trip to read it)", style = MaterialTheme.typography.bodySmall)
+            if (segments.any { it.comment != null }) Text(stringResource(R.string.tl_comment_legend), style = MaterialTheme.typography.bodySmall)
             if (segments.any { vm.excludedFromShift(it) }) {
                 HatchSwatch(MaterialTheme.colorScheme.outline, Color.White.copy(alpha = 0.7f))
-                Text("not counted in modal shift", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.tl_not_counted), style = MaterialTheme.typography.bodySmall)
             }
         }
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
@@ -123,9 +125,9 @@ private fun TimelineMain(vm: DayViewModel, onSelect: (Long) -> Unit, modifier: M
                             )
                             if (pxToDp(w) > 56.dp) Column(Modifier.padding(4.dp)) {
                                 val fg = onPresetColor(color)
-                                Text(vm.preset(seg.presetId).name, color = fg, fontSize = 11.sp, maxLines = 1)
+                                Text(vm.preset(seg.presetId).displayName(), color = fg, fontSize = 11.sp, maxLines = 1)
                                 Text(km(seg.distanceKm), color = fg, fontSize = 11.sp, maxLines = 1)
-                                if (vm.excludedFromShift(seg)) Text("not in shift", color = fg, fontSize = 10.sp, maxLines = 1, softWrap = false)
+                                if (vm.excludedFromShift(seg)) Text(stringResource(R.string.tl_not_in_shift), color = fg, fontSize = 10.sp, maxLines = 1, softWrap = false)
                             }
                         }
                     }
@@ -140,7 +142,7 @@ private fun TimelineMain(vm: DayViewModel, onSelect: (Long) -> Unit, modifier: M
                             contentAlignment = Alignment.Center,
                         ) {
                             if (pxToDp(gw) > 40.dp) Text(
-                                "not moving – tap to add", fontSize = 11.sp,
+                                stringResource(R.string.tl_not_moving), fontSize = 11.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }

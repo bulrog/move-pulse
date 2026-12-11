@@ -1,5 +1,6 @@
 package com.movepulse.ui
 
+import com.movepulse.R
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +41,9 @@ import kotlin.math.floor
 enum class ViewMode { LIST, TIMELINE }
 
 class DayViewModel(application: Application) : AndroidViewModel(application) {
+    /** A context in the language of the app (read each time: the language can change while the ViewModel lives). */
+    private val text: android.content.Context get() = com.movepulse.AppLanguage.wrap(getApplication())
+
     /** The day being shown. Changed with [selectDate]. */
     var date by mutableStateOf(LocalDate.now())
         private set
@@ -262,7 +266,7 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
     /** Saves a new or edited preset (CO₂ is computed from the preset when shown, so past trips follow the change). */
     fun savePreset(p: TransportPreset) {
         viewModelScope.launch {
-            db.presetDao().upsert(p)
+            db.presetDao().upsert(p.copy(name = PresetNames.toStored(text, p.id, p.name)))
             allPresets = db.presetDao().all()
         }
     }
@@ -270,7 +274,7 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
     /** Records that the mode [p] has these values from [validFrom] (yyyy-MM-dd); earlier days keep what they had. */
     fun changeVersion(p: TransportPreset, validFrom: String) {
         viewModelScope.launch {
-            db.presetDao().upsertVersion(PresetVersions.versionOf(p, validFrom, System.currentTimeMillis()))
+            db.presetDao().upsertVersion(PresetVersions.versionOf(p.copy(name = PresetNames.toStored(text, p.id, p.name)), validFrom, System.currentTimeMillis()))
             versionHistory = db.presetDao().versions()
         }
     }
@@ -297,10 +301,10 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun deletePreset(id: String, onDone: (String?) -> Unit) {
         viewModelScope.launch {
-            if (DefaultPresets.isBuiltIn(id)) { onDone("Built-in modes cannot be deleted, only hidden."); return@launch }
+            if (DefaultPresets.isBuiltIn(id)) { onDone(text.getString(R.string.vm_builtin_no_delete)); return@launch }
             save(dateKey, segments, validatedSnapshot)
             val used = db.segmentDao().all().count { it.presetId == id }
-            if (used > 0) { onDone("$used trip(s) still use this mode."); return@launch }
+            if (used > 0) { onDone(text.getString(R.string.vm_still_used, used)); return@launch }
             db.presetDao().delete(id)
             allPresets = db.presetDao().all()
             versionHistory = db.presetDao().versions()
@@ -333,9 +337,9 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
                     files = listOf(f)
                     problem = com.movepulse.domain.Exporter.verifyJson(data, f.readText())
                 }
-                if (problem != null) { dir.deleteRecursively(); throw IllegalStateException("Export check failed: $problem. Nothing was shared.") }
+                if (problem != null) { dir.deleteRecursively(); throw IllegalStateException(text.getString(R.string.export_check_failed, problem)) }
                 val nTrips = data.segments.size
-                files to "Checked: the file was read back and matches your data ($nTrips trip(s)" + (if (includeGps) ", ${data.points.size} GPS point(s)" else "") + ")."
+                files to (if (includeGps) text.getString(R.string.export_checked_gps, nTrips, data.points.size) else text.getString(R.string.export_checked, nTrips))
             } }
             onReady(result)
         }
@@ -351,7 +355,7 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
             val result = runCatching {
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                     val text = getApplication<Application>().contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                        ?: throw com.movepulse.domain.Importer.ImportException("The file cannot be read.")
+                        ?: throw com.movepulse.domain.Importer.ImportException(com.movepulse.domain.Importer.Problem.UNREADABLE, "", "The file cannot be read.")
                     val imported = com.movepulse.domain.Importer.parse(text)
                     val segs = db.segmentDao().all()
                     val now = Counts(segs.map { it.dayDate }.distinct().size, segs.size, db.pointDao().count(), db.presetDao().all().count { !DefaultPresets.isBuiltIn(it.id) })
@@ -379,7 +383,7 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
                     db.settingsDao().save(AppSettings(reminderHour = r.reminderHour, reminderMinute = r.reminderMinute))
                 }
             }.exceptionOrNull()
-            if (error != null) { onDone("Import failed, nothing was changed: ${error.message}"); return@launch }
+            if (error != null) { onDone(text.getString(R.string.vm_import_failed, (error as? com.movepulse.domain.Importer.ImportException)?.let { importMessage(text, it) } ?: error.message)); return@launch }
             allPresets = db.presetDao().all()
             versionHistory = db.presetDao().versions()
             reminderHour = r.reminderHour; reminderMinute = r.reminderMinute

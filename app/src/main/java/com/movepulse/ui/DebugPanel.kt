@@ -1,5 +1,7 @@
 package com.movepulse.ui
 
+import com.movepulse.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Column
@@ -68,6 +70,9 @@ fun DebugCharts(vm: DayViewModel) {
     val line = MaterialTheme.colorScheme.primary
     val dots = MaterialTheme.colorScheme.outline
     val th = Thresholds()
+    val tSpeed = stringResource(R.string.dbg_speed_legend)
+    val tIgnored = stringResource(R.string.dbg_ignored_from, MAX_ACCURACY_M.toInt())
+    val tAccuracy = stringResource(R.string.dbg_accuracy)
     val gestures = Modifier.fillMaxWidth().pointerInput(Unit) {
         detectTransformGestures { centroid, pan, zoom, _ -> vm.transform(centroid.x, pan.x, zoom, size.width.toFloat()) }
     }
@@ -97,7 +102,7 @@ fun DebugCharts(vm: DayViewModel) {
             }
             drawPath(path, line, style = Stroke(2.dp.toPx()))
             hourTicks(vm, measurer, label, ::x)
-            txt(measurer, "km/h · dots: raw speed · line: smoothed (used)", Offset(34.dp.toPx(), 0f), label)
+            txt(measurer, tSpeed, Offset(34.dp.toPx(), 0f), label)
         }
         Canvas(gestures.height(52.dp)) {
             val ppm = size.width / vm.visibleMin
@@ -106,9 +111,9 @@ fun DebugCharts(vm: DayViewModel) {
             fun y(a: Double) = top + h - (a.coerceIn(0.0, ACC_MAX_M) / ACC_MAX_M * h).toFloat()
             segmentBands(vm, ::x, top, h)
             drawLine(BAD, Offset(0f, y(MAX_ACCURACY_M.toDouble())), Offset(size.width, y(MAX_ACCURACY_M.toDouble())), 1f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f)))
-            txt(measurer, "${MAX_ACCURACY_M.toInt()} m: ignored from here", Offset(2.dp.toPx(), y(MAX_ACCURACY_M.toDouble()) + 1.dp.toPx()), label.copy(color = BAD))
+            txt(measurer, tIgnored, Offset(2.dp.toPx(), y(MAX_ACCURACY_M.toDouble()) + 1.dp.toPx()), label.copy(color = BAD))
             raw.forEach { p -> p.accuracyMeters?.let { drawCircle(accuracyColor(it), 2.2.dp.toPx(), Offset(x(p.timestampMillis), y(it.toDouble()))) } }
-            txt(measurer, "accuracy (m)", Offset(2.dp.toPx(), 0f), label)
+            txt(measurer, tAccuracy, Offset(2.dp.toPx(), 0f), label)
         }
     }
 }
@@ -140,9 +145,15 @@ fun PositionCloud(vm: DayViewModel, modifier: Modifier) {
     val from = vm.millisOfMinute(vm.viewStartMin)
     val to = vm.millisOfMinute(vm.viewStartMin + vm.visibleMin)
     val shown = vm.rawPoints.filter { it.timestampMillis in from..to }.sortedBy { it.timestampMillis }
+    val tTitle = stringResource(R.string.dbg_map_title)
+    val tInfo = stringResource(R.string.dbg_map_info, hm.format(Instant.ofEpochMilli(from)), hm.format(Instant.ofEpochMilli(to)), shown.size)
+    val tStart = stringResource(R.string.dbg_start)
+    val tEnd = stringResource(R.string.dbg_end)
+    val tIgn = stringResource(R.string.dbg_ignored)
+    val tGrey = stringResource(R.string.dbg_grey_line)
     Canvas(modifier) {
-        txt(measurer, "Map of the visible period", Offset(0f, 0f), label.copy(fontSize = 10.sp))
-        txt(measurer, "${hm.format(Instant.ofEpochMilli(from))}–${hm.format(Instant.ofEpochMilli(to))} · ${shown.size} points · north up", Offset(0f, 12.dp.toPx()), label)
+        txt(measurer, tTitle, Offset(0f, 0f), label.copy(fontSize = 10.sp))
+        txt(measurer, tInfo, Offset(0f, 12.dp.toPx()), label)
         if (shown.size < 2) return@Canvas
         val lat0 = shown.first().latitude; val lon0 = shown.first().longitude
         val k = 111_190.0
@@ -169,20 +180,20 @@ fun PositionCloud(vm: DayViewModel, modifier: Modifier) {
         // first and last point of the period
         val first = px(0); val last = px(shown.size - 1)
         drawCircle(Color.Black, 6.dp.toPx(), first, style = Stroke(2.dp.toPx()))
-        txt(measurer, "start", first + Offset(7.dp.toPx(), -5.dp.toPx()), label.copy(color = Color.Black))
+        txt(measurer, tStart, first + Offset(7.dp.toPx(), -5.dp.toPx()), label.copy(color = Color.Black))
         drawCircle(Color.Black, 6.dp.toPx(), last, style = Stroke(2.dp.toPx()))
-        txt(measurer, "end", last + Offset(7.dp.toPx(), -5.dp.toPx()), label.copy(color = Color.Black))
+        txt(measurer, tEnd, last + Offset(7.dp.toPx(), -5.dp.toPx()), label.copy(color = Color.Black))
         // scale bar: a round number of metres
         val bar = listOf(10.0, 20.0, 50.0, 100.0, 200.0, 500.0, 1000.0, 2000.0, 5000.0, 10000.0, 20000.0, 50000.0).lastOrNull { it * scale <= side / 2 } ?: 10.0
         val by = top + side + pad * 2 + 4.dp.toPx()
         drawLine(Color.Black, Offset(pad, by), Offset(pad + (bar * scale).toFloat(), by), 2.dp.toPx())
         txt(measurer, if (bar >= 1000) "${(bar / 1000).toInt()} km" else "${bar.toInt()} m", Offset(pad + (bar * scale).toFloat() + 4.dp.toPx(), by - 6.dp.toPx()), label)
         var lx = 0f
-        listOf(GOOD to "≤50 m", MEDIUM to "<100 m", BAD to "ignored").forEach { (c, t) ->
+        listOf(GOOD to "≤50 m", MEDIUM to "<100 m", BAD to tIgn).forEach { (c, t) ->
             drawCircle(c, 3.dp.toPx(), Offset(lx + 3.dp.toPx(), by + 11.dp.toPx()))
             txt(measurer, t, Offset(lx + 9.dp.toPx(), by + 5.dp.toPx()), label)
             lx += 62.dp.toPx()
         }
-        txt(measurer, "grey line = path of reliable points", Offset(0f, by + 17.dp.toPx()), label)
+        txt(measurer, tGrey, Offset(0f, by + 17.dp.toPx()), label)
     }
 }
