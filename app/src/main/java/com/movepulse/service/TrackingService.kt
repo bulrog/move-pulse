@@ -110,5 +110,12 @@ class TrackingService : Service() {
         fun stop(context: Context) {
             context.startService(Intent(context, TrackingService::class.java).setAction(ACTION_STOP))
         }
+
+        private fun prefs(context: Context) = context.getSharedPreferences("tracking", Context.MODE_PRIVATE)
+
+        /** Whether the user wants recording; ON until they switch it off themselves. */
+        fun wanted(context: Context): Boolean = prefs(context).getBoolean("wanted", true)
+
+        fun setWanted(context: Context, on: Boolean) = prefs(context).edit().putBoolean("wanted", on).apply()
     }
 }

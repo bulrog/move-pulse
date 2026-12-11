@@ -48,6 +48,7 @@ fun SettingsDialog(vm: DayViewModel, onDismiss: () -> Unit) {
 
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
         if (granted[Manifest.permission.ACCESS_FINE_LOCATION] == true) {
+            TrackingService.setWanted(context, true)
             TrackingService.start(context)
         } else {
             message = "Location permission is required to record trips."
@@ -70,6 +71,7 @@ fun SettingsDialog(vm: DayViewModel, onDismiss: () -> Unit) {
                             }
                             permissions.launch(perms.toTypedArray())
                         } else {
+                            TrackingService.setWanted(context, false)
                             TrackingService.stop(context)
                         }
                     })
