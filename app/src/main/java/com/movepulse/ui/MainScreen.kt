@@ -31,6 +31,8 @@ fun MainScreen(vm: DayViewModel) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         bottomBar = {
+            // The debug view needs the whole height: no bar there (toggle 🐞 again to get it back).
+            if (!(tab == 0 && vm.mode == ViewMode.TIMELINE && vm.debug))
             // Landscape (timeline): a thinner bar without labels, to keep room for the timeline.
             NavigationBar(modifier = if (landscape) Modifier.height(56.dp) else Modifier) {
                 Tab.entries.forEachIndexed { i, t ->
