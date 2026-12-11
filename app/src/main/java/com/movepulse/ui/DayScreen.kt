@@ -184,7 +184,11 @@ private fun ListView(vm: DayViewModel, onAddGap: (Long, Long) -> Unit) {
 private fun SegmentCard(vm: DayViewModel, seg: TripSegment) {
     val minutes = (seg.endMillis - seg.startMillis) / SegmentOps.MINUTE
     val speed = Calculations.averageSpeedKmh(seg.distanceKm, seg.startMillis, seg.endMillis)
-    Card(Modifier.fillMaxWidth().clickable { vm.selectedId = seg.id }) {
+    val excluded = vm.excludedFromShift(seg)
+    Card(
+        Modifier.fillMaxWidth().hatched(excluded, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
+            .clickable { vm.selectedId = seg.id },
+    ) {
         Column(Modifier.padding(12.dp)) {
             Text("${fmt(seg.startMillis)} – ${fmt(seg.endMillis)}  ·  ${vm.preset(seg.presetId).name}" +
                 if (seg.manual) "  (manual)" else "", style = MaterialTheme.typography.titleSmall)
@@ -192,6 +196,8 @@ private fun SegmentCard(vm: DayViewModel, seg: TripSegment) {
             Text("CO₂ ${co2(vm.segmentCo2(seg))}" +
                 if (vm.preset(seg.presetId).usesPassengers && vm.preset(seg.presetId).perVehicle) "  ·  ${seg.passengers} pers." else "",
                 style = MaterialTheme.typography.bodySmall)
+            if (excluded) Text("Not counted in modal shift", style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

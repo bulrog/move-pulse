@@ -15,6 +15,7 @@ import com.movepulse.data.LocationPoint
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import com.movepulse.data.DefaultPresets
+import com.movepulse.domain.PeriodSummaries
 import com.movepulse.data.MockData
 import com.movepulse.data.PresetVersion
 import com.movepulse.data.TransportPreset
@@ -450,6 +451,13 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setPassengers(id: Long, passengers: Int) {
         segments = segments.map { if (it.id == id) it.copy(passengers = passengers.coerceAtLeast(1)) else it }
+    }
+
+    /** True when the trip could replace the car but is switched off for the modal shift (shown hatched). */
+    fun excludedFromShift(seg: TripSegment): Boolean {
+        val preset = preset(seg.presetId)
+        val car = preset(DefaultPresets.MY_CAR)
+        return PeriodSummaries.replacesCar(preset, car) && !PeriodSummaries.counts(seg, preset, car)
     }
 
     fun setCountsAsModalShift(id: Long, on: Boolean) {

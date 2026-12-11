@@ -34,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -70,6 +71,10 @@ private fun TimelineMain(vm: DayViewModel, onSelect: (Long) -> Unit, modifier: M
             vm.presets.forEach {
                 Box(Modifier.size(10.dp).clip(CircleShape).background(presetColor(it.id)))
                 Text(it.name, style = MaterialTheme.typography.bodySmall)
+            }
+            if (segments.any { vm.excludedFromShift(it) }) {
+                HatchSwatch(MaterialTheme.colorScheme.outline, Color.White.copy(alpha = 0.7f))
+                Text("not counted in modal shift", style = MaterialTheme.typography.bodySmall)
             }
         }
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
@@ -108,12 +113,14 @@ private fun TimelineMain(vm: DayViewModel, onSelect: (Long) -> Unit, modifier: M
                         Box(
                             Modifier.offset(x = pxToDp(x), y = HANDLE_AREA).width(pxToDp(w)).height(BLOCK_HEIGHT)
                                 .padding(horizontal = 1.dp).clip(RoundedCornerShape(6.dp)).background(color)
+                                .hatched(vm.excludedFromShift(seg), onPresetColor(color).copy(alpha = 0.45f))
                                 .clickable { onSelect(seg.id) },
                         ) {
                             if (pxToDp(w) > 56.dp) Column(Modifier.padding(4.dp)) {
                                 val fg = onPresetColor(color)
                                 Text(vm.preset(seg.presetId).name, color = fg, fontSize = 11.sp, maxLines = 1)
                                 Text(km(seg.distanceKm), color = fg, fontSize = 11.sp, maxLines = 1)
+                                if (vm.excludedFromShift(seg)) Text("not in shift", color = fg, fontSize = 10.sp, maxLines = 1)
                             }
                         }
                     }
