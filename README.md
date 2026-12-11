@@ -125,7 +125,7 @@ Status legend: ✅ done · 🚧 in progress · ⬜ not started
    - ✅ **5e. "Validate day" and the summaries**: the *Stats* screen has a **“Validated days only” switch** (off by default, so all days are counted): on, the totals, the modal-shift figures and the mode breakdown use only the days you validated, and the screen says how many days that is. *Validate day* itself keeps its role: a confirmation mark (✓ in the list of days, included in the export and restored by the import) that is cleared by any edit of the day, so "validated" always means "unchanged since I checked it". It does **not lock** the day: editing stays possible, which simply removes the mark. Locking was considered and left out to keep the app simple.
 6. ⬜ **Step 6 — Reliable background recording**
    - Today the tracking service survives a swipe from the recent-apps list, but it is **not restarted after a phone reboot** (only the reminder is), and there is no way to check from the app that it is recording.
-   - ⬜ Persist the "tracking enabled" setting and restart the location service automatically at boot.
+   - 🚧 Persist the "tracking enabled" setting and restart the location service automatically at boot. *Done:* the setting is stored (**ON by default**, cleared only by the user's switch) and the service is restarted at every app launch, so an update/reinstall no longer leaves recording off. *Left:* restart at boot.
    - ⬜ Ask for the *Allow all the time* location permission (needed by Android to start the service from the boot receiver) and explain why.
    - ⬜ Show the recording status in ⚙: last point recorded (HH:MM) and number of points today, plus a warning when tracking is expected but stopped.
    - ⬜ Handle being stopped by the system or by a force stop (detect it on next launch and tell the user there is a gap).
@@ -135,6 +135,12 @@ Status legend: ✅ done · 🚧 in progress · ⬜ not started
      - **While recording**: notify immediately if the phone's location is switched off.
      - The 20:30 reminder can mention how long tracking was off today.
    - ⬜ Tune the detection thresholds and battery use after real-trip feedback.
+7. ⬜ **Step 7 — Long-term data (several years)** *(planned, to be decided later)*
+   - Measured on 11 Dec 2026: **~230 KB for 2 921 GPS points** over 4 days (~65 bytes per point, index included); 400–1 270 points per day. Estimate at ~1 000 points/day: **≈ 25 MB per year, ≈ 120 MB after 5 years**. Storage and speed are not a problem (screens read one day at a time through the timestamp index; the stats read trips, ~5 000 per year, not points). The real risks are below.
+   - ⬜ **Automatic backup (most important).** Android deletes the database on uninstall or phone loss and `allowBackup` is off, so the manual export to Drive is the only copy. Add a scheduled export (weekly or monthly) to a folder chosen by the user, and a reminder when the last backup is old.
+   - ⬜ **Export/import with GPS points on large data.** Both load every point in memory (`pointDao().all()`, then the whole JSON built or parsed with `org.json`): with ~1 million points this means a 100 MB+ file and a real risk of running out of memory. Stream the file (write and read point by point) or export the points one year at a time. Without GPS points there is no issue.
+   - ⬜ **Privacy / retention.** Years of raw positions (home, work, habits) are very sensitive and the database is not encrypted; trips, km and CO₂ are enough for the statistics. Add a setting "keep GPS points for N months" (suggested default 12) that deletes or thins older points (trips are kept), possibly with a confirmation before the first deletion.
+   - ⬜ Keep one test per database migration, and never add a "re-detect everything" action that reads all points at once.
 
 ---
 
