@@ -44,7 +44,7 @@ private fun pct(v: Double) = String.format(Locale.US, "%.0f %%", v)
 /** Week / month / all-time totals and what modal shift avoided. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SummaryScreen(vm: DayViewModel, onDismiss: () -> Unit) {
+fun SummaryScreen(vm: DayViewModel, onDismiss: (() -> Unit)? = null) {
     LaunchedEffect(Unit) { vm.refreshSummary() }
     var kind by remember { mutableStateOf(PeriodKind.WEEK) }
     var anchor by remember { mutableStateOf(LocalDate.now()) }
@@ -61,10 +61,10 @@ fun SummaryScreen(vm: DayViewModel, onDismiss: () -> Unit) {
         PeriodKind.ALL -> "All recorded days"
     }
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    DialogOrInline(onDismiss) {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
-            topBar = { TopAppBar(title = { Text("Summary") }, actions = { TextButton(onClick = onDismiss) { Text("Close") } }) },
+            topBar = { TopAppBar(title = { Text("MovePulse – Stats") }, actions = { onDismiss?.let { TextButton(onClick = it) { Text("Close") } } }) },
         ) { padding ->
             Column(
                 Modifier.padding(padding).padding(horizontal = 16.dp).verticalScroll(rememberScrollState()),

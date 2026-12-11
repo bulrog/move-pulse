@@ -57,7 +57,7 @@ private val NEVER_SHIFT = setOf(DefaultPresets.MY_CAR, DefaultPresets.OTHER_CAR,
 /** Edit, hide and add the transport modes. Every edit is a version that applies from a date; earlier days keep what they had. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PresetsScreen(vm: DayViewModel, onDismiss: () -> Unit) {
+fun PresetsScreen(vm: DayViewModel, onDismiss: (() -> Unit)? = null) {
     var editing by remember { mutableStateOf<TransportPreset?>(null) }
     var isNew by remember { mutableStateOf(false) }
     var toDelete by remember { mutableStateOf<TransportPreset?>(null) }
@@ -65,10 +65,10 @@ fun PresetsScreen(vm: DayViewModel, onDismiss: () -> Unit) {
     var message by remember { mutableStateOf<String?>(null) }
     var historyOf by remember { mutableStateOf<TransportPreset?>(null) }
     val todayKey = LocalDate.now().toString()
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    DialogOrInline(onDismiss) {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
-            topBar = { TopAppBar(title = { Text("Transport modes") }, actions = { TextButton(onClick = onDismiss) { Text("Close") } }) },
+            topBar = { TopAppBar(title = { Text("MovePulse – Transport modes") }, actions = { onDismiss?.let { TextButton(onClick = it) { Text("Close") } } }) },
         ) { padding ->
             Column(
                 Modifier.padding(padding).padding(horizontal = 16.dp).verticalScroll(rememberScrollState()),

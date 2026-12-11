@@ -11,7 +11,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.material3.MaterialTheme
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.movepulse.ui.DayScreen
+import com.movepulse.ui.MainScreen
 import com.movepulse.ui.DayViewModel
 
 class MainActivity : ComponentActivity() {
@@ -20,7 +20,7 @@ class MainActivity : ComponentActivity() {
         startTrackingIfWanted()
         setContent {
             MaterialTheme {
-                DayScreen(viewModel<DayViewModel>())
+                MainScreen(viewModel<DayViewModel>())
             }
         }
     }

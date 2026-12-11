@@ -3,6 +3,8 @@ package com.movepulse.ui
 import android.app.Activity
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
+import android.widget.Toast
+import androidx.compose.material3.IconButton
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -96,12 +98,14 @@ internal fun km(v: Double) = String.format(Locale.US, "%.1f km", v)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DayScreen(vm: DayViewModel) {
+fun DayScreen(vm: DayViewModel, modifier: Modifier = Modifier) {
     if (!vm.loaded) return
     var showAdd by remember { mutableStateOf(false) }
-    var showSettings by remember { mutableStateOf(false) }
     var showDays by remember { mutableStateOf(false) }
-    var showSummary by remember { mutableStateOf(false) }
+    var showMethod by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
+    var confirmRedetect by remember { mutableStateOf(false) }
+    var confirmReset by remember { mutableStateOf(false) }
     var addPrefill by remember { mutableStateOf<Pair<Long, Long>?>(null) }
 
     val activity = LocalContext.current as? Activity
@@ -111,21 +115,38 @@ fun DayScreen(vm: DayViewModel) {
         } else {
             ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         }
-        onDispose {}
+        // Leaving the Entry tab: the other tabs are portrait.
+        onDispose { activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
     }
+    val context = LocalContext.current
+    fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
 
     Scaffold(
+        modifier = modifier,
         topBar = {
             TopAppBar(
                 title = { Text("MovePulse") },
                 actions = {
-                    TextButton(onClick = { addPrefill = null; showAdd = true }) { Text("Add") }
-                    TextButton(onClick = {
+                    IconButton(onClick = { addPrefill = null; showAdd = true }) { Text("➕") }
+                    IconButton(onClick = {
                         vm.mode = if (vm.mode == ViewMode.LIST) ViewMode.TIMELINE else ViewMode.LIST
-                    }) { Text(if (vm.mode == ViewMode.LIST) "Timeline" else "List") }
-                    if (vm.mode == ViewMode.TIMELINE) TextButton(onClick = { vm.debug = !vm.debug }) { Text(if (vm.debug) "Debug ✓" else "Debug") }
-                    TextButton(onClick = { showSummary = true }) { Text("Stats") }
-                    TextButton(onClick = { showSettings = true }) { Text("⚙") }
+                    }) { Text(if (vm.mode == ViewMode.LIST) "🕒" else "📋") }
+                    if (vm.mode == ViewMode.TIMELINE) IconButton(onClick = { vm.debug = !vm.debug }) { Text(if (vm.debug) "🐞✓" else "🐞") }
+                    IconButton(onClick = { showMethod = true }) { Text("❓") }
+                    Box {
+                        IconButton(onClick = { menu = true }) { Text("⋮") }
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(text = { Text("Detect trips from GPS") }, onClick = {
+                                menu = false
+                                vm.recomputeFromGps { n -> toast(if (n > 0) "$n segment(s) added from GPS." else "No new trip found in the free time.") }
+                            })
+                            DropdownMenuItem(text = { Text("Re-detect from GPS") }, onClick = { menu = false; confirmRedetect = true })
+                            DropdownMenuItem(
+                                text = { Text("Reset this day", color = MaterialTheme.colorScheme.error) },
+                                onClick = { menu = false; confirmReset = true },
+                            )
+                        }
+                    }
                 },
             )
         },
@@ -142,8 +163,26 @@ fun DayScreen(vm: DayViewModel) {
     }
     vm.selectedId?.let { SegmentSheet(vm, it) { vm.selectedId = null } }
     if (showDays) DayListDialog(vm) { showDays = false }
-    if (showSummary) SummaryScreen(vm) { showSummary = false }
-    if (showSettings) SettingsDialog(vm) { showSettings = false }
+    if (showMethod) MethodScreen { showMethod = false }
+    if (confirmRedetect) AlertDialog(
+        onDismissRequest = { confirmRedetect = false },
+        title = { Text("Re-detect from GPS?") },
+        text = { Text("This day's trips are replaced by a new detection. Your manual edits, comments and the validation are lost. GPS points are kept.") },
+        confirmButton = {
+            TextButton(onClick = {
+                confirmRedetect = false
+                vm.redetectFromGps { n -> toast("$n segment(s) detected.") }
+            }) { Text("Replace") }
+        },
+        dismissButton = { TextButton(onClick = { confirmRedetect = false }) { Text("Cancel") } },
+    )
+    if (confirmReset) AlertDialog(
+        onDismissRequest = { confirmReset = false },
+        title = { Text("Reset this day?") },
+        text = { Text("This permanently deletes this day's trips, GPS points and validation. It cannot be undone.") },
+        confirmButton = { TextButton(onClick = { vm.resetDay(); confirmReset = false; toast("The day was reset.") }) { Text("Delete") } },
+        dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancel") } },
+    )
     if (showAdd) AddSegmentDialog(vm, addPrefill) { showAdd = false }
 }
 
