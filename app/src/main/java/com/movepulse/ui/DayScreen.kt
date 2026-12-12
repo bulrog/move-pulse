@@ -136,14 +136,13 @@ fun DayScreen(vm: DayViewModel, modifier: Modifier = Modifier) {
                         vm.mode = if (vm.mode == ViewMode.LIST) ViewMode.TIMELINE else ViewMode.LIST
                     }) { Text(if (vm.mode == ViewMode.LIST) "🕒" else "📋") }
                     if (vm.mode == ViewMode.TIMELINE) IconButton(onClick = { vm.debug = !vm.debug }) { Text(if (vm.debug) "🐞✓" else "🐞") }
+                    IconButton(onClick = {
+                        vm.recomputeFromGps { n -> if (n > 0) toast(R.string.toast_segments_added, n) else toast(R.string.toast_no_new_trip) }
+                    }) { Text("🔄") }
                     IconButton(onClick = { showMethod = true }) { Text("❓") }
                     Box {
                         IconButton(onClick = { menu = true }) { Text("⋮") }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                            DropdownMenuItem(text = { Text(stringResource(R.string.menu_detect)) }, onClick = {
-                                menu = false
-                                vm.recomputeFromGps { n -> if (n > 0) toast(R.string.toast_segments_added, n) else toast(R.string.toast_no_new_trip) }
-                            })
                             DropdownMenuItem(text = { Text(stringResource(R.string.menu_redetect)) }, onClick = { menu = false; confirmRedetect = true })
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.menu_reset_day), color = MaterialTheme.colorScheme.error) },

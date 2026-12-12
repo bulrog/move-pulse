@@ -32,7 +32,6 @@
     <string name="mode_line">%1$s : %2$s · %3$d min · %4$s</string>
     <string name="day_validated">✓ Jour validé</string>
     <string name="validate_day">Valider le jour</string>
-    <string name="menu_detect">Détecter les trajets depuis le GPS</string>
     <string name="toast_segments_added">%1$d trajet(s) ajouté(s) depuis le GPS.</string>
     <string name="toast_no_new_trip">Aucun nouveau trajet trouvé dans le temps libre.</string>
     <string name="menu_redetect">Redétecter depuis le GPS</string>
@@ -198,7 +197,7 @@
     <string name="import_done">Données importées : %1$s.</string>
     <string name="method_title">Comment fonctionne la détection</string>
     <string name="method_close">Fermer</string>
-    <string name="method_intro">Les trajets sont déduits sur le téléphone à partir des points GPS qu\'il enregistre (environ un toutes les 15 à 30 s pendant que vous bougez, aucun tant que le téléphone reste au même endroit). Les mêmes règles s\'appliquent chaque fois que vous touchez « Détecter les trajets depuis le GPS » ou « Redétecter depuis le GPS ». Rien ne quitte le téléphone. Les chiffres ci-dessous sont les valeurs utilisées par cette version de l\'application ; elles sont provisoires et seront ajustées sur des sorties réelles. Le résultat n\'est qu\'une proposition : vous pouvez toujours modifier, scinder, fusionner ou ajouter des trajets à la main.</string>
+    <string name="method_intro">Les trajets sont déduits sur le téléphone à partir des points GPS qu\'il enregistre (environ un toutes les 15 à 30 s pendant que vous bougez, aucun tant que le téléphone reste au même endroit). Les mêmes règles s\'appliquent chaque fois que vous touchez 🔄 (ajoute les trajets trouvés dans les plages libres) ou « Redétecter depuis le GPS » (remplace tout le jour). Rien ne quitte le téléphone. Les chiffres ci-dessous sont les valeurs utilisées par cette version de l\'application ; elles sont provisoires et seront ajustées sur des sorties réelles. Le résultat n\'est qu\'une proposition : vous pouvez toujours modifier, scinder, fusionner ou ajouter des trajets à la main.</string>
     <string name="method_h_steps">Les étapes</string>
     <string name="step1_title">1. Garder les points fiables</string>
     <string name="step1_text">Les points dont la précision annoncée est de %1$s m ou pire sont ignorés. Le téléphone renvoie parfois une position réseau grossière à des centaines de mètres, ce qui ressemblerait à un trajet rapide. Une précision d\'exactement %1$s m est une valeur de remplacement pour de telles positions (les deux premiers jours, les cinq points ayant cette valeur étaient tous des aberrations), elle est donc exclue aussi.</string>

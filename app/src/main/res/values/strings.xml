@@ -32,7 +32,6 @@
     <string name="mode_line">%1$s: %2$s · %3$d min · %4$s</string>
     <string name="day_validated">✓ Day validated</string>
     <string name="validate_day">Validate day</string>
-    <string name="menu_detect">Detect trips from GPS</string>
     <string name="toast_segments_added">%1$d segment(s) added from GPS.</string>
     <string name="toast_no_new_trip">No new trip found in the free time.</string>
     <string name="menu_redetect">Re-detect from GPS</string>
@@ -198,7 +197,7 @@
     <string name="import_done">Data imported: %1$s.</string>
     <string name="method_title">How detection works</string>
     <string name="method_close">Close</string>
-    <string name="method_intro">Trips are inferred on the phone from the GPS points it records (about one every 15–30 s while you move, none while the phone stays in the same place). The same rules run every time you tap “Detect trips from GPS” or “Re-detect from GPS”. Nothing leaves the phone. The numbers below are the values used by this version of the app; they are provisional and will be tuned on real outings. The result is only a proposal: you can always edit, split, merge or add segments by hand.</string>
+    <string name="method_intro">Trips are inferred on the phone from the GPS points it records (about one every 15–30 s while you move, none while the phone stays in the same place). The same rules run every time you tap 🔄 (adds the trips found in free time) or “Re-detect from GPS” (replaces the whole day). Nothing leaves the phone. The numbers below are the values used by this version of the app; they are provisional and will be tuned on real outings. The result is only a proposal: you can always edit, split, merge or add segments by hand.</string>
     <string name="method_h_steps">The steps</string>
     <string name="step1_title">1. Keep reliable points</string>
     <string name="step1_text">Points with a reported accuracy of %1$s m or worse are ignored. The phone sometimes returns a coarse network position hundreds of metres away, which would look like a fast trip. An accuracy of exactly %1$s m is a placeholder for such positions (on the first two days all five points with that value were spikes), so it is excluded too.</string>
