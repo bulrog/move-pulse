@@ -16,10 +16,29 @@ Taken on a phone with real recorded days (11 Dec 2026). The bottom bar has four 
 
 ![Debug view](docs/screenshots/debug.png)
 
-| Day list | Edit a trip | Stats | Transport modes | Settings |
-|:--:|:--:|:--:|:--:|:--:|
-| ![Day list](docs/screenshots/day-list.png) | ![Edit a trip](docs/screenshots/segment.png) | ![Stats](docs/screenshots/stats.png) | ![Transport modes](docs/screenshots/modes.png) | ![Settings](docs/screenshots/settings.png) |
-| Entry view: total km and CO₂ of the day, trips in order, comments, hatched card = not counted in modal shift, *Day validated* mark | Change the mode, passengers, split/merge, and the **Count in modal shift** switch | CO₂ avoided compared with a combustion car, "+X %", per-mode totals, *Validated days only* switch | Edit, hide or add modes; every change applies from a chosen date (History) | Recording switch, daily reminder, export and import |
+<table>
+<tr>
+<th align="center" width="20%">Day list</th>
+<th align="center" width="20%">Edit a trip</th>
+<th align="center" width="20%">Stats</th>
+<th align="center" width="20%">Transport modes</th>
+<th align="center" width="20%">Settings</th>
+</tr>
+<tr>
+<td align="center" valign="top"><img src="docs/screenshots/day-list.png" alt="Day list" width="180"></td>
+<td align="center" valign="top"><img src="docs/screenshots/segment.png" alt="Edit a trip" width="180"></td>
+<td align="center" valign="top"><img src="docs/screenshots/stats.png" alt="Stats" width="180"></td>
+<td align="center" valign="top"><img src="docs/screenshots/modes.png" alt="Transport modes" width="180"></td>
+<td align="center" valign="top"><img src="docs/screenshots/settings.png" alt="Settings" width="180"></td>
+</tr>
+<tr>
+<td valign="top"><sub>Entry view: total km and CO₂ of the day, trips in order, comments, hatched card = not counted in modal shift, <em>Day validated</em> mark</sub></td>
+<td valign="top"><sub>Change the mode, passengers, split/merge, and the <b>Count in modal shift</b> switch</sub></td>
+<td valign="top"><sub>CO₂ avoided compared with a combustion car, "+X %", per-mode totals, <em>Validated days only</em> switch</sub></td>
+<td valign="top"><sub>Edit, hide or add modes; every change applies from a chosen date (History)</sub></td>
+<td valign="top"><sub>Recording switch, daily reminder, export and import</sub></td>
+</tr>
+</table>
 
 ---
 
