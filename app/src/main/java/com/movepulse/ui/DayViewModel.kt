@@ -139,7 +139,8 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
         val segs = db.segmentDao().forDay(key)
         rawPoints = raw
         points = pts
-        nextId = maxOf(nextId, (segs.maxOfOrNull { it.id } ?: 0L) + 1)
+        // Ids are unique across ALL days (primary key): start after the highest one stored, not just this day's.
+        nextId = maxOf(nextId, db.segmentDao().maxId() + 1, (segs.maxOfOrNull { it.id } ?: 0L) + 1)
         // One atomic change, so that the write-through never sees a new date with the old segments.
         Snapshot.withMutableSnapshot {
             date = d

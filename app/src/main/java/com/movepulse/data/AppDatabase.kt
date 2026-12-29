@@ -108,11 +108,23 @@ abstract class SegmentDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun insertAll(segments: List<TripSegment>)
 
-    /** Replaces all the segments of a day atomically. */
+    @Query("SELECT COALESCE(MAX(id), 0) FROM trip_segment")
+    abstract suspend fun maxId(): Long
+
+    @Query("SELECT id FROM trip_segment WHERE id IN (:ids)")
+    abstract suspend fun existingIds(ids: List<Long>): List<Long>
+
+    /**
+     * Replaces all the segments of a day atomically. The id is the primary key of every day together and the insert
+     * replaces on conflict: a segment whose id is already used by ANOTHER day would silently overwrite that trip, so
+     * such a segment gets a fresh id instead.
+     */
     @Transaction
     open suspend fun replaceDay(date: String, segments: List<TripSegment>) {
         deleteDay(date)
-        insertAll(segments)
+        val taken = if (segments.isEmpty()) emptySet() else existingIds(segments.map { it.id }).toSet()
+        var next = maxId() + 1
+        insertAll(segments.map { if (it.id in taken) it.copy(id = next++) else it })
     }
 }
 
