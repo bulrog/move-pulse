@@ -48,7 +48,7 @@ Taken on a phone with real recorded days (11 Dec 2026). The bottom bar has four 
 - **End-of-day validation**: the app gathers the day's trips and offers a **consolidated view to validate**, rather than interrupting the user during their journeys.
 - **Human control over segmentation**: auto-splitting proposes a first segmentation with distance, duration and average speed, and the user can **adjust the start and end times of a trip with a slider** (opened from the trip, with Apply / Cancel).
 - **Simple manual catch-up**: when there is a GPS gap or something was forgotten, the user can add a segment manually with start time, end time, preset and distance.
-- **Presets and fine-grained parameters**: each segment is attached to a preset (*My car*, *Someone else's car*, *TGV*, *Diesel train*, *Bike*, *Walking*, *Plane*) with contextual parameters such as the **number of passengers**.
+- **Presets and fine-grained parameters**: each segment is attached to a preset (*My car*, *Someone else's car*, *TGV*, *Diesel train*, *Bus*, *Metro / tram*, *Bike*, *Walking*, *Plane*) with contextual parameters such as the **number of passengers**.
 
 ---
 
@@ -65,7 +65,7 @@ Taken on a phone with real recorded days (11 Dec 2026). The bottom bar has four 
 4. **Manually adding a segment (catch-up / GPS gap)**
    - The user can create a new segment manually by entering:
      - **Start time** and **end time** (with a `start < end` consistency check and handling of overlaps with existing segments).
-     - **Preset** at creation time (*My car*, *Someone else's car*, *TGV*, *Diesel train*, *Bike*, *Walking*, *Plane*) and its associated parameters (e.g. *number of passengers*).
+     - **Preset** at creation time (*My car*, *Someone else's car*, *TGV*, *Diesel train*, *Bus*, *Metro / tram*, *Bike*, *Walking*, *Plane*) and its associated parameters (e.g. *number of passengers*).
      - **Distance in km**: computed if usable GPS points exist in the range, or **entered manually** (with an optional quick estimate based on duration and the typical average speed of the chosen preset) when GPS data is missing.
 5. **Assigning the preset and parameters**
    - For each segment (automatic or manual), the user checks or chooses the **preset** and fills in contextual parameters (e.g. the **number of passengers**, `1` by default, for *My car* or *Someone else's car*).

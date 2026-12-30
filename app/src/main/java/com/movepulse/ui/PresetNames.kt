@@ -17,6 +17,8 @@ object PresetNames {
         DefaultPresets.OTHER_CAR to R.string.mode_other_car,
         DefaultPresets.TGV to R.string.mode_tgv,
         DefaultPresets.DIESEL_TRAIN to R.string.mode_diesel_train,
+        DefaultPresets.BUS to R.string.mode_bus,
+        DefaultPresets.METRO_TRAM to R.string.mode_metro_tram,
         DefaultPresets.BIKE to R.string.mode_bike,
         DefaultPresets.WALK to R.string.mode_walk,
         DefaultPresets.RUNNING to R.string.mode_running,

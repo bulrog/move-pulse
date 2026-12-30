@@ -87,6 +87,8 @@
     <string name="mode_other_car">Voiture d\'un tiers</string>
     <string name="mode_tgv">TGV</string>
     <string name="mode_diesel_train">Train diesel</string>
+    <string name="mode_bus">Bus</string>
+    <string name="mode_metro_tram">Métro / tram</string>
     <string name="mode_bike">Vélo</string>
     <string name="mode_walk">Marche</string>
     <string name="mode_running">Course à pied</string>

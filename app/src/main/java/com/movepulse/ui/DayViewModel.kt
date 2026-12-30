@@ -376,6 +376,7 @@ class DayViewModel(application: Application) : AndroidViewModel(application) {
                     db.segmentDao().deleteAll(); db.dayDao().deleteAll(); db.pointDao().deleteAll()
                     db.presetDao().deleteAllVersions(); db.presetDao().deleteAll()
                     db.presetDao().insertAll(r.presets)
+                    db.presetDao().insertAll(DefaultPresets.all) // built-in modes added since the file was exported (existing ones are kept)
                     r.versions.forEach { db.presetDao().upsertVersion(it) }
                     r.days.forEach { db.dayDao().upsert(it) }
                     r.segments.map { it.dayDate }.distinct().filter { d -> r.days.none { it.date == d } }.forEach { db.dayDao().upsert(DayRecord(it)) }

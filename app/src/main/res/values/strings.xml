@@ -87,6 +87,8 @@
     <string name="mode_other_car">Someone else\'s car</string>
     <string name="mode_tgv">TGV</string>
     <string name="mode_diesel_train">Diesel train</string>
+    <string name="mode_bus">Bus</string>
+    <string name="mode_metro_tram">Metro / tram</string>
     <string name="mode_bike">Bike</string>
     <string name="mode_walk">Walking</string>
     <string name="mode_running">Running</string>
