@@ -259,4 +259,20 @@
     <string name="example_traffic_jam_title">Une voiture dans un embouteillage</string>
     <string name="example_traffic_jam_story">6 min de conduite, 2 min à 4 km/h au pas, 6 min de conduite.</string>
     <string name="example_traffic_jam_lesson">L\'allure lente dure moins de 5 min et se situe entre deux séquences rapides : elle reste dans le trajet. Sur l\'ensemble du trajet, le max dépasse 35 km/h : un seul trajet en voiture (sans cette règle, la seconde partie, à 25–30 km/h sans pointes, ressemblerait à du vélo).</string>
+    <string name="trend_title">Tendance</string>
+    <string name="trend_7d">7 jours</string>
+    <string name="trend_30d">30 jours</string>
+    <string name="trend_12m">12 mois</string>
+    <string name="trend_metric_co2">CO₂</string>
+    <string name="trend_metric_km">Distance</string>
+    <string name="trend_group_shift">Report modal</string>
+    <string name="trend_group_mode">Par mode</string>
+    <string name="trend_series_shift">Compté dans le report modal</string>
+    <string name="trend_series_other">Non compté</string>
+    <string name="trend_summary_day">Total %1$s · moyenne %2$s par jour</string>
+    <string name="trend_summary_month">Total %1$s · moyenne %2$s par mois</string>
+    <string name="trend_none">Rien à afficher pour cette période.</string>
+    <string name="trend_zoom">Zoom ×%1$s</string>
+    <string name="trend_hint">Touchez une barre pour son détail. Touchez une entrée de la légende pour la masquer (l\'avion, par exemple) et l\'échelle s\'adapte ; le zoom agrandit les petites barres, les grandes sont coupées et marquées ▲.</string>
+    <string name="trend_trips">%1$d trajet(s)</string>
 </resources>

@@ -259,4 +259,20 @@
     <string name="example_traffic_jam_title">A car in a traffic jam</string>
     <string name="example_traffic_jam_story">6 min of driving, 2 min creeping at 4 km/h, 6 min of driving.</string>
     <string name="example_traffic_jam_lesson">The crawl is shorter than 5 min and lies between two fast runs, so it stays inside the trip. Over the whole trip the max is above 35 km/h: one car segment (without this rule the second part, at 25–30 km/h without peaks, would look like a bike).</string>
+    <string name="trend_title">Trend</string>
+    <string name="trend_7d">7 days</string>
+    <string name="trend_30d">30 days</string>
+    <string name="trend_12m">12 months</string>
+    <string name="trend_metric_co2">CO₂</string>
+    <string name="trend_metric_km">Distance</string>
+    <string name="trend_group_shift">Modal shift</string>
+    <string name="trend_group_mode">By mode</string>
+    <string name="trend_series_shift">Counted in modal shift</string>
+    <string name="trend_series_other">Not counted</string>
+    <string name="trend_summary_day">Total %1$s · average %2$s per day</string>
+    <string name="trend_summary_month">Total %1$s · average %2$s per month</string>
+    <string name="trend_none">Nothing to show for this period.</string>
+    <string name="trend_zoom">Zoom ×%1$s</string>
+    <string name="trend_hint">Tap a bar for its detail. Tap a legend entry to hide it (the plane, for instance) and the scale adapts; the zoom enlarges the small bars, the tall ones are cut and marked ▲.</string>
+    <string name="trend_trips">%1$d trip(s)</string>
 </resources>

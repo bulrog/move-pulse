@@ -90,6 +90,7 @@ fun SummaryScreen(vm: DayViewModel, onDismiss: (() -> Unit)? = null) {
                 if (!vm.summaryLoaded) Text(stringResource(R.string.loading)) else if (summary.days == 0) Text(stringResource(if (validatedOnly) R.string.stats_none_validated else R.string.stats_none)) else {
                     ModalShiftCard(summary)
                     TotalsCard(summary)
+                    TrendCard(vm, validatedOnly)
                     Text(
                         if (validatedOnly) stringResource(R.string.stats_days_validated_all, summary.days) else stringResource(R.string.stats_days_counted, summary.days, summary.validatedDays),
                         style = MaterialTheme.typography.bodySmall,
