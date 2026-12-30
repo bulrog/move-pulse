@@ -275,4 +275,6 @@
     <string name="trend_zoom">Zoom ×%1$s</string>
     <string name="trend_hint">Touchez une barre pour son détail. Touchez une entrée de la légende pour la masquer (l\'avion, par exemple) et l\'échelle s\'adapte ; le zoom agrandit les petites barres, les grandes sont coupées et marquées ▲.</string>
     <string name="trend_trips">%1$d trajet(s)</string>
+    <string name="trend_absolute">Absolu</string>
+    <string name="trend_relative">Relatif (100 %)</string>
 </resources>

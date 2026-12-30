@@ -275,4 +275,6 @@
     <string name="trend_zoom">Zoom ×%1$s</string>
     <string name="trend_hint">Tap a bar for its detail. Tap a legend entry to hide it (the plane, for instance) and the scale adapts; the zoom enlarges the small bars, the tall ones are cut and marked ▲.</string>
     <string name="trend_trips">%1$d trip(s)</string>
+    <string name="trend_absolute">Absolute</string>
+    <string name="trend_relative">Relative (100 %)</string>
 </resources>

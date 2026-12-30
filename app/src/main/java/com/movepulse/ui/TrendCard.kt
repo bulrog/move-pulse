@@ -90,6 +90,7 @@ fun TrendCard(vm: DayViewModel, validatedOnly: Boolean) {
     var grouping by remember { mutableStateOf(TrendGrouping.SHIFT) }
     var hidden by remember { mutableStateOf(emptySet<String>()) }
     var zoom by remember { mutableStateOf(1f) }
+    var relative by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<Int?>(null) }
     val today = LocalDate.now()
 
@@ -100,7 +101,12 @@ fun TrendCard(vm: DayViewModel, validatedOnly: Boolean) {
     val visibleTotals = bars.map { it.visibleTotal(hidden) }
     val total = visibleTotals.sum()
     val autoMax = visibleTotals.maxOrNull() ?: 0.0
-    val yMax = Trends.niceMax(autoMax / zoom)
+    val yMax = if (relative) 1.0 else Trends.niceMax(autoMax / zoom)
+    // Relative: every bar is rescaled to 100 % of what it shows (hidden series left out), whatever its size.
+    val drawn = if (relative) Trend(bars.map { b ->
+        val t = b.visibleTotal(hidden)
+        b.copy(parts = if (t > 0) b.parts.filterKeys { it !in hidden }.mapValues { it.value / t } else emptyMap())
+    }, trend.series) else trend
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -119,6 +125,11 @@ fun TrendCard(vm: DayViewModel, validatedOnly: Boolean) {
                 }
             }
 
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = !relative, onClick = { relative = false }, label = { Text(stringResource(R.string.trend_absolute)) })
+                FilterChip(selected = relative, onClick = { relative = true }, label = { Text(stringResource(R.string.trend_relative)) })
+            }
+
             val buckets = bars.size
             val average = if (buckets > 0) total / buckets else 0.0
             Text(
@@ -132,12 +143,12 @@ fun TrendCard(vm: DayViewModel, validatedOnly: Boolean) {
             if (total <= 0.0 && hidden.isEmpty()) {
                 Text(stringResource(R.string.trend_none), style = MaterialTheme.typography.bodySmall)
             } else {
-                StackedBars(trend, hidden, yMax, metric, scale, selected) { selected = if (selected == it) null else it }
+                StackedBars(drawn, hidden, yMax, metric, relative, scale, selected) { selected = if (selected == it) null else it }
             }
 
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.trend_zoom, String.format(Locale.getDefault(), "%.1f", zoom)), style = MaterialTheme.typography.bodySmall)
-                Slider(value = zoom, onValueChange = { zoom = it }, valueRange = 1f..20f, modifier = Modifier.weight(1f))
+                Slider(value = zoom, onValueChange = { zoom = it }, valueRange = 1f..20f, enabled = !relative, modifier = Modifier.weight(1f))
             }
 
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -153,14 +164,14 @@ fun TrendCard(vm: DayViewModel, validatedOnly: Boolean) {
             Text(stringResource(R.string.trend_hint), style = MaterialTheme.typography.bodySmall)
 
             selected?.let { i ->
-                bars.getOrNull(i)?.let { bar -> BarDetail(bar, trend, hidden, metric, scale, vm) }
+                bars.getOrNull(i)?.let { bar -> BarDetail(bar, trend, hidden, metric, relative, scale, vm) }
             }
         }
     }
 }
 
 @Composable
-private fun BarDetail(bar: TrendBar, trend: Trend, hidden: Set<String>, metric: TrendMetric, scale: TrendScale, vm: DayViewModel) {
+private fun BarDetail(bar: TrendBar, trend: Trend, hidden: Set<String>, metric: TrendMetric, relative: Boolean, scale: TrendScale, vm: DayViewModel) {
     val title = if (scale == TrendScale.MONTHS_12) bar.start.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault()))
     else bar.start.format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.getDefault()))
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
@@ -171,7 +182,11 @@ private fun BarDetail(bar: TrendBar, trend: Trend, hidden: Set<String>, metric: 
                 val v = bar.parts[key] ?: return@forEach
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Box(Modifier.size(10.dp).background(seriesColor(key), CircleShape))
-                    Text("${seriesName(key, vm)} : ${value(v, metric)}", style = MaterialTheme.typography.bodySmall)
+                    val share = bar.visibleTotal(hidden).takeIf { it > 0 }?.let { String.format(Locale.getDefault(), "%.0f %%", v / it * 100) }
+                    Text(
+                        "${seriesName(key, vm)} : ${value(v, metric)}" + (if (relative && share != null) " ($share)" else ""),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
                 }
             }
         }
@@ -184,7 +199,7 @@ private fun DrawScope.txt(m: TextMeasurer, text: String, at: Offset, style: Text
 
 @Composable
 private fun StackedBars(
-    trend: Trend, hidden: Set<String>, yMax: Double, metric: TrendMetric, scale: TrendScale, selected: Int?, onTap: (Int) -> Unit,
+    trend: Trend, hidden: Set<String>, yMax: Double, metric: TrendMetric, relative: Boolean, scale: TrendScale, selected: Int?, onTap: (Int) -> Unit,
 ) {
     val measurer = rememberTextMeasurer()
     val axis = MaterialTheme.colorScheme.outline
@@ -203,7 +218,7 @@ private fun StackedBars(
     }
     val tops = bars.map { it.visibleTotal(hidden) }
     val clippedLabels = bars.mapIndexed { i, _ -> if (tops[i] > yMax * 1.0001) "▲ " + axisValue(tops[i], metric) else "" }
-    val yLabels = listOf(0.0, yMax / 2, yMax).map { axisValue(it, metric) }
+    val yLabels = listOf(0.0, yMax / 2, yMax).map { if (relative) String.format(locale, "%.0f %%", it * 100) else axisValue(it, metric) }
 
     Canvas(
         Modifier.fillMaxWidth().height(200.dp).pointerInput(bars.size) {
