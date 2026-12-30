@@ -23,6 +23,16 @@ class SegmentOpsTest {
         assertTrue(moved[0].distanceKm > segments[0].distanceKm)
     }
 
+    @Test fun manualTripKeepsItsDistanceEvenWithGpsPointsInRange() {
+        val first = segments[0]
+        val manual = first.copy(manual = true, distanceKm = 2975.0)
+        val longer = SegmentOps.withRange(manual, first.startMillis, first.endMillis + 10 * m, points)
+        val ratio = (first.endMillis + 10 * m - first.startMillis).toDouble() / (first.endMillis - first.startMillis)
+        assertEquals(2975.0 * ratio, longer.distanceKm, 0.01)
+        // a detected trip is still measured from GPS
+        assertTrue(SegmentOps.withRange(first, first.startMillis, first.endMillis + 10 * m, points).distanceKm < 2975.0)
+    }
+
     @Test fun boundaryIsClampedToOneMinute() {
         val moved = SegmentOps.moveBoundary(segments, 0, 0L, points)
         assertEquals(segments[0].startMillis + m, moved[0].endMillis)

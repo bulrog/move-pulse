@@ -77,7 +77,7 @@ fun SegmentSheet(vm: DayViewModel, segmentId: Long, onDismiss: () -> Unit) {
             }
             Text(stringResource(R.string.card_line, km(seg.distanceKm), minutes, String.format(Locale.getDefault(), "%.1f", speed)))
             Text("CO₂ ${co2(vm.segmentCo2(seg))}", style = MaterialTheme.typography.bodyMedium)
-            if (vm.gpsDistanceKm(seg.startMillis, seg.endMillis) == null) {
+            if (seg.manual || vm.gpsDistanceKm(seg.startMillis, seg.endMillis) == null) {
                 var text by remember(seg.id) { mutableStateOf(String.format(Locale.getDefault(), "%.1f", seg.distanceKm)) }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(

@@ -21,9 +21,10 @@ object SegmentOps {
      * otherwise (manual segments) the old distance scaled by the duration ratio.
      */
     fun withRange(seg: TripSegment, start: Long, end: Long, points: List<LocationPoint>): TripSegment {
-        val gps = gpsDistanceKm(points, start, end)
-        // No GPS in the new range: keep the (manual) distance, scaled by the duration ratio.
-        val distance = gps ?: (seg.distanceKm * (end - start) / (seg.endMillis - seg.startMillis))
+        val scaled = seg.distanceKm * (end - start) / (seg.endMillis - seg.startMillis)
+        // A manual trip keeps its own distance (scaled by the duration ratio) even if GPS points fall in the range
+        // (a flight has points at the airports only); otherwise GPS, or the scaled distance when there is none.
+        val distance = if (seg.manual) scaled else gpsDistanceKm(points, start, end) ?: scaled
         return seg.copy(startMillis = start, endMillis = end, distanceKm = distance)
     }
 

@@ -55,6 +55,7 @@
     <string name="distance_gps">Distance GPS : %1$s</string>
     <string name="field_distance">Distance (km)</string>
     <string name="estimate_duration">Estimer d\'après la durée</string>
+    <string name="distance_override_hint">Renseignez la distance ci-dessous pour remplacer celle du GPS (un vol, par exemple).</string>
     <string name="err_start_before_end">Le début doit précéder la fin</string>
     <string name="err_overlap">Chevauche un trajet existant</string>
     <string name="nav_previous">‹ Précédent</string>

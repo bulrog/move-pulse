@@ -240,7 +240,9 @@ private fun SegmentCard(vm: DayViewModel, seg: TripSegment) {
 @Composable
 private fun AddSegmentDialog(vm: DayViewModel, prefill: Pair<Long, Long>?, onDismiss: () -> Unit) {
     val gap = remember { prefill ?: vm.firstGap() }
-    var startTime by remember { mutableStateOf(gap?.let { toLocalTime(it.first) } ?: LocalTime.of(12, 0)) }
+    // The previous trip usually ends at a time with seconds: round the start UP to the next minute (and the end down,
+    // as toLocalTime does), otherwise the prefilled range overlaps the neighbours by a few seconds.
+    var startTime by remember { mutableStateOf(gap?.let { toLocalTime((it.first + 59_999) / 60_000 * 60_000) } ?: LocalTime.of(12, 0)) }
     var endTime by remember { mutableStateOf(gap?.let { toLocalTime(it.second) } ?: LocalTime.of(13, 0)) }
     var presetId by remember { mutableStateOf(vm.presets.first().id) }
     var menu by remember { mutableStateOf(false) }
@@ -258,7 +260,8 @@ private fun AddSegmentDialog(vm: DayViewModel, prefill: Pair<Long, Long>?, onDis
     val gps = if (error == null) vm.gpsDistanceKm(start, end) else null
     val manualKm = distanceText.replace(',', '.').toDoubleOrNull()
     val passengers = passengersText.toIntOrNull()
-    val distance = gps ?: manualKm
+    // A distance typed by hand wins over the GPS one (a flight has GPS points at the airports, not along the way).
+    val distance = manualKm ?: gps
     val canSave = error == null && distance != null && distance >= 0 && (!preset.usesPassengers || (passengers ?: 0) >= 1)
 
     AlertDialog(
@@ -283,13 +286,13 @@ private fun AddSegmentDialog(vm: DayViewModel, prefill: Pair<Long, Long>?, onDis
                 }
                 if (gps != null) {
                     Text(stringResource(R.string.distance_gps, km(gps)))
-                } else {
-                    OutlinedTextField(distanceText, { distanceText = it }, label = { Text(stringResource(R.string.field_distance)) }, singleLine = true)
-                    TextButton(
-                        enabled = error == null,
-                        onClick = { distanceText = String.format(Locale.getDefault(), "%.1f", vm.estimateKm(presetId, start, end)) },
-                    ) { Text(stringResource(R.string.estimate_duration)) }
+                    Text(stringResource(R.string.distance_override_hint), style = MaterialTheme.typography.bodySmall)
                 }
+                OutlinedTextField(distanceText, { distanceText = it }, label = { Text(stringResource(R.string.field_distance)) }, singleLine = true)
+                TextButton(
+                    enabled = error == null,
+                    onClick = { distanceText = String.format(Locale.getDefault(), "%.1f", vm.estimateKm(presetId, start, end)) },
+                ) { Text(stringResource(R.string.estimate_duration)) }
                 if (error != null) Text(error, color = MaterialTheme.colorScheme.error)
             }
         },
