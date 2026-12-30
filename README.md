@@ -4,6 +4,24 @@ Personal **Android** app for tracking trips, splitting the day into segments, an
 
 Designed as a sober, local-first personal tool that reflects what the day really looked like: no gamification, no points, no mandatory account.
 
+Privacy: everything stays on the phone, no network access — see [PRIVACY.md](PRIVACY.md). Google Play listing material: [store/](store/).
+
+## TODO before publishing on Google Play
+
+Details and ready-made answers for the Play Console are in [store/PLAY-CONSOLE.md](store/PLAY-CONSOLE.md).
+
+- [ ] Put a real contact e-mail in `PRIVACY.md` and `store/listing-*.md` (replace `<CONTACT EMAIL>` / `<EMAIL DE CONTACT>`).
+- [ ] Raise `targetSdk` / `compileSdk` (currently 34; Google requires a recent level for new apps, probably 36 — check the console) and retest.
+- [ ] Add a short explanation dialog before the location permission request (Play policy: clear notice before the system prompt).
+- [ ] Retake 4–6 full-resolution phone screenshots (crop 1080×2340 to 1080×2160, ratio ≤ 2:1) without private comments; replace `store/screenshots/` (the current ones come from the README, 400×789).
+- [ ] Review the feature graphic `store/assets/feature-graphic.png` (quick draft).
+- [ ] Create an upload key (keep the keystore **outside** the repo, back it up), enable Play App Signing, build an `.aab` (`./gradlew bundleRelease`).
+- [ ] Set the version (`versionCode`, `versionName`, e.g. 1.0.0).
+- [ ] Choose a licence for the repository (none yet).
+- [ ] Create the Play developer account (one-off fee, identity check).
+- [ ] Fill in the Play Console: listing, content rating, data safety, foreground-service (location) declaration with a short demo video.
+- [ ] Internal test, then closed test with 12 testers for 14 days (personal accounts created recently), then request production access.
+
 ## Screenshots
 
 Taken on a phone with real recorded days (11 Dec 2026). The bottom bar has four views: ➕ Entry (list or timeline), 📊 Stats, 🚗 Modes and ⚙️ Settings.
