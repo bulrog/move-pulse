@@ -131,15 +131,15 @@ fun DayScreen(vm: DayViewModel, modifier: Modifier = Modifier) {
             TopAppBar(
                 title = { Text(stringResource(R.string.app_name)) },
                 actions = {
-                    IconButton(onClick = { addPrefill = null; showAdd = true }) { Text("➕") }
-                    IconButton(onClick = {
+                    IconButton(modifier = Modifier.tourTarget("add"), onClick = { addPrefill = null; showAdd = true }) { Text("➕") }
+                    IconButton(modifier = Modifier.tourTarget("view"), onClick = {
                         vm.mode = if (vm.mode == ViewMode.LIST) ViewMode.TIMELINE else ViewMode.LIST
                     }) { Text(if (vm.mode == ViewMode.LIST) "🕒" else "📋") }
                     if (vm.mode == ViewMode.TIMELINE) IconButton(onClick = { vm.debug = !vm.debug }) { Text(if (vm.debug) "🐞✓" else "🐞") }
-                    IconButton(onClick = {
+                    IconButton(modifier = Modifier.tourTarget("refresh"), onClick = {
                         vm.recomputeFromGps { n -> if (n > 0) toast(R.string.toast_segments_added, n) else toast(R.string.toast_no_new_trip) }
                     }) { Text("🔄") }
-                    IconButton(onClick = { showMethod = true }) { Text("❓") }
+                    IconButton(modifier = Modifier.tourTarget("help"), onClick = { showMethod = true }) { Text("❓") }
                     Box {
                         IconButton(onClick = { menu = true }) { Text("⋮") }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
@@ -199,7 +199,7 @@ private fun ListView(vm: DayViewModel, onAddGap: (Long, Long) -> Unit) {
         item { SummaryCard(vm) }
         itemsIndexed(segments, key = { _, s -> s.id }) { i, seg ->
             Column {
-                SegmentCard(vm, seg)
+                Box(if (i == 0) Modifier.tourTarget("card") else Modifier) { SegmentCard(vm, seg) }
                 val next = segments.getOrNull(i + 1)
                 if (next != null && !SegmentOps.isContiguous(segments, i)) {
                     TextButton(onClick = { onAddGap(seg.endMillis, next.startMillis) }) {

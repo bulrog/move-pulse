@@ -111,6 +111,8 @@ fun SettingsScreen(vm: DayViewModel) {
             TimeField(stringResource(R.string.settings_reminder), LocalTime.of(vm.reminderHour, vm.reminderMinute), Modifier.fillMaxWidth()) {
                 vm.setReminder(it.hour, it.minute)
             }
+            val tour = LocalTour.current
+            OutlinedButton(onClick = { tour?.start() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.settings_tour)) }
             OutlinedButton(onClick = { showExport = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.settings_export)) }
             OutlinedButton(onClick = { picker.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.settings_import)) }
             message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }

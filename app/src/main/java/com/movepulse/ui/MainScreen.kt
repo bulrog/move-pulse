@@ -12,6 +12,11 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -29,7 +34,20 @@ private enum class Tab(val label: Int, val icon: String) {
 fun MainScreen(vm: DayViewModel) {
     if (!vm.loaded) return
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    val context = LocalContext.current
+    val tour = remember { TourController() }
+    tour.prepare = { tab = 0; vm.mode = ViewMode.LIST; vm.debug = false }
+    // First launch: the tour starts by itself, once (it can be replayed from the settings).
+    LaunchedEffect(Unit) {
+        if (!TourPrefs.seen(context)) {
+            TourPrefs.markSeen(context)
+            delay(600) // let the screen lay out so the buttons are known
+            tour.start()
+        }
+    }
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    CompositionLocalProvider(LocalTour provides tour) {
+    Box(Modifier.fillMaxSize()) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         bottomBar = {
@@ -39,6 +57,7 @@ fun MainScreen(vm: DayViewModel) {
             NavigationBar(modifier = if (landscape) Modifier.height(56.dp) else Modifier) {
                 Tab.entries.forEachIndexed { i, t ->
                     NavigationBarItem(
+                        modifier = Modifier.tourTarget("nav_$i"),
                         selected = tab == i, onClick = { tab = i },
                         icon = { Text(t.icon) }, label = if (landscape) null else ({ Text(stringResource(t.label)) }),
                     )
@@ -53,5 +72,8 @@ fun MainScreen(vm: DayViewModel) {
             Tab.MODES -> Box(m) { PresetsScreen(vm) }
             Tab.SETTINGS -> Box(m) { SettingsScreen(vm) }
         }
+    }
+    TourOverlay(tour)
+    }
     }
 }
